@@ -1,4 +1,4 @@
-"""Paths can be overridden with env vars (the Colab notebooks point runs/results to Drive)."""
+"""Default paths, can be overridden with env vars."""
 
 from __future__ import annotations
 

@@ -1,9 +1,10 @@
 """Train and test an anomaly model on MVTec AD, one category at a time.
 
-Categories that already have a result file are skipped, so the command can be rerun
-after a Colab disconnect.
+Categories that already have a result file are skipped, so an interrupted run can be
+continued with the same command.
 
     python -m lineguard.anomaly.train --config configs/anomaly/patchcore.yaml
+    python -m lineguard.anomaly.train --config configs/anomaly/patchcore.yaml data_root=/data/mvtec
     python -m lineguard.anomaly.train --config configs/anomaly/patchcore.yaml categories=[bottle]
 """
 
@@ -38,7 +39,7 @@ def run_category(cfg: dict, category: str, out_file: Path) -> dict:
 
     seed_everything(cfg["seed"], workers=True)
     datamodule = MVTecAD(
-        root=data_dir() / "mvtec_ad",
+        root=cfg.get("data_root") or data_dir() / "mvtec_ad",
         category=category,
         train_batch_size=cfg["train_batch_size"],
         eval_batch_size=cfg["eval_batch_size"],

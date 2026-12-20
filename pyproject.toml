@@ -13,7 +13,7 @@ dependencies = [
     "numpy>=1.24",
 ]
 
-# torch is left out on purpose, Colab already has a CUDA build installed
+# torch is left out on purpose, GPU notebook environments already have a CUDA build
 [project.optional-dependencies]
 detection = [
     "ultralytics>=8.3",

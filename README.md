@@ -9,23 +9,18 @@ documentation.
   manuals. It turns a detection into a report that cites its sources.
 - **Serving:** FastAPI + Docker, with a Gradio demo
 
-## Training on Google Colab
+## Training (GPU notebooks)
 
-Training runs on a free Colab T4. There is one notebook per stage:
+Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per stage:
 
 | Notebook | |
 |---|---|
-| [01_detection_colab](notebooks/01_detection_colab.ipynb) | NEU-DET download and split, YOLO training, evaluation, robustness test, ONNX export |
-| [02_anomaly_colab](notebooks/02_anomaly_colab.ipynb) | PatchCore on all 15 MVTec AD categories |
-| [03_rag_colab](notebooks/03_rag_colab.ipynb) | Corpus indexing and RAG evaluation |
+| [01_detection](notebooks/01_detection.ipynb) | NEU-DET split, YOLO training, evaluation, robustness test, ONNX export and latency |
+| [02_anomaly](notebooks/02_anomaly.ipynb) | PatchCore on all 15 MVTec AD categories |
+| [03_rag](notebooks/03_rag.ipynb) | Corpus indexing and RAG evaluation |
 
-The notebooks clone this repo and call the package's commands. Checkpoints and results
-are saved to Google Drive (`MyDrive/lineguard/`), so training can resume after a
-disconnect.
-
-Setup:
-1. Runtime -> Change runtime type -> T4 GPU
-2. Add `KAGGLE_USERNAME` and `KAGGLE_KEY` in Colab Secrets (needed for the NEU-DET download)
+Each notebook clones this repo, installs it, and calls the package's commands. Datasets
+are attached as notebook inputs. Weights and results are written to the notebook output.
 
 ## Local setup
 
@@ -75,7 +70,7 @@ src/lineguard/
   rag/          ingestion, retrieval, report generation, evaluation
   api/          FastAPI service
 app/            Gradio demo
-notebooks/      Colab notebooks
+notebooks/      GPU notebooks
 scripts/        dataset download, latency benchmark
 tests/
 ```
