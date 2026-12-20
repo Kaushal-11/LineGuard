@@ -8,4 +8,4 @@ mosaic: 0.0
 close_mosaic: 0
 seed: 42
 workers: 2
-cache: ram
+cache: disk
