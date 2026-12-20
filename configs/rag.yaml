@@ -1,0 +1,17 @@
+corpus_manifest: corpus/manifest.csv
+chunking:
+  min_tokens: 500
+  max_tokens: 800
+  overlap: 0.12
+embedding_model: BAAI/bge-m3
+reranker_model: BAAI/bge-reranker-v2-m3
+qdrant:
+  collection: lineguard_docs
+  path: qdrant_storage
+retrieval:
+  candidates: 20
+  rrf_k: 60
+  top_k: 5
+generation:
+  max_tokens: 800
+  temperature: 0.1

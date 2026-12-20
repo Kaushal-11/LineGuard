@@ -1,0 +1,25 @@
+name: b0_patchcore
+model: patchcore
+backbone: wide_resnet50_2
+layers: [layer2, layer3]
+coreset_sampling_ratio: 0.1
+train_batch_size: 32
+eval_batch_size: 32
+num_workers: 2
+seed: 42
+categories:
+  - bottle
+  - cable
+  - capsule
+  - carpet
+  - grid
+  - hazelnut
+  - leather
+  - metal_nut
+  - pill
+  - screw
+  - tile
+  - toothbrush
+  - transistor
+  - wood
+  - zipper

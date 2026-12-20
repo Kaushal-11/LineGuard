@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Data, weights and runs never go into git (data/splits is the exception)
+data/*
+!data/splits/
+!data/splits/**
+runs/
+weights/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+corpus/pdfs/
+qdrant_storage/
+wandb/
+mlruns/
+
+# Secrets
+.env
+kaggle.json
+
+# Notebooks / OS / IDE
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

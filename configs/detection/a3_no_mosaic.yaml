@@ -1,0 +1,11 @@
+name: a3_no_mosaic
+model: yolov8s.pt
+imgsz: 640
+epochs: 100
+batch: 16
+patience: 30
+mosaic: 0.0
+close_mosaic: 0
+seed: 42
+workers: 2
+cache: ram

@@ -1,0 +1,11 @@
+name: a1_yolo11s
+model: yolo11s.pt
+imgsz: 640
+epochs: 100
+batch: 16
+patience: 30
+mosaic: 1.0
+close_mosaic: 10
+seed: 42
+workers: 2
+cache: ram
