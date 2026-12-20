@@ -9,6 +9,16 @@ documentation.
   manuals. It turns a detection into a report that cites its sources.
 - **Serving:** FastAPI + Docker, with a Gradio demo
 
+## Results so far
+
+| Component | Data | Result |
+|---|---|---|
+| Detection (YOLOv8s, seed 42) | NEU-DET test split | mAP@0.5 **0.769**, mAP@0.5:0.95 **0.428** |
+| Robustness | NEU-DET test, corrupted | lighting ±45%: ≤6% drop; noise σ=24: -72%; motion blur 7 px: -48% |
+| CPU inference (ONNX, 2 vCPU) | 640 px | 153 ms per image |
+
+Details: [results/detection.md](results/detection.md)
+
 ## Training (GPU notebooks)
 
 Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per stage:
