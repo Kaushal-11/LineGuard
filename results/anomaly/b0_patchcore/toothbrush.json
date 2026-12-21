@@ -1,0 +1,10 @@
+{
+  "category": "toothbrush",
+  "image_AUROC": 0.9166666865348816,
+  "image_F1Score": 0.9354838728904724,
+  "pixel_AUROC": 0.9889013767242432,
+  "pixel_AUPRO": 0.8844562768936157,
+  "fit_s": 13.4,
+  "test_s": 9.3,
+  "n_test": 42
+}

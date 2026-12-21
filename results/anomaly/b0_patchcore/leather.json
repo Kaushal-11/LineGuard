@@ -1,0 +1,10 @@
+{
+  "category": "leather",
+  "image_AUROC": 1.0,
+  "image_F1Score": 0.994535505771637,
+  "pixel_AUROC": 0.9922488331794739,
+  "pixel_AUPRO": 0.9754971265792847,
+  "fit_s": 127.1,
+  "test_s": 24.4,
+  "n_test": 124
+}

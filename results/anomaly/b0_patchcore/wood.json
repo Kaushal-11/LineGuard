@@ -1,0 +1,10 @@
+{
+  "category": "wood",
+  "image_AUROC": 0.9868420958518982,
+  "image_F1Score": 0.9661017060279846,
+  "pixel_AUROC": 0.9310157299041748,
+  "pixel_AUPRO": 0.8855920433998108,
+  "fit_s": 126.2,
+  "test_s": 19.1,
+  "n_test": 79
+}

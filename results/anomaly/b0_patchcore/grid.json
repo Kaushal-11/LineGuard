@@ -1,0 +1,10 @@
+{
+  "category": "grid",
+  "image_AUROC": 0.9908103942871094,
+  "image_F1Score": 0.9649122953414917,
+  "pixel_AUROC": 0.9816609025001526,
+  "pixel_AUPRO": 0.913796067237854,
+  "fit_s": 131.2,
+  "test_s": 13.9,
+  "n_test": 78
+}

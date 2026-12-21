@@ -1,0 +1,10 @@
+{
+  "category": "metal_nut",
+  "image_AUROC": 0.997556209564209,
+  "image_F1Score": 0.989130437374115,
+  "pixel_AUROC": 0.9871137142181396,
+  "pixel_AUPRO": 0.9419091939926147,
+  "fit_s": 95.0,
+  "test_s": 20.5,
+  "n_test": 115
+}

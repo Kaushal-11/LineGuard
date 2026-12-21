@@ -1,0 +1,10 @@
+{
+  "category": "hazelnut",
+  "image_AUROC": 1.0,
+  "image_F1Score": 0.9928057789802551,
+  "pixel_AUROC": 0.988301157951355,
+  "pixel_AUPRO": 0.9533910751342773,
+  "fit_s": 305.8,
+  "test_s": 26.3,
+  "n_test": 110
+}

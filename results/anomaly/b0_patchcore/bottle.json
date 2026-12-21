@@ -1,0 +1,10 @@
+{
+  "category": "bottle",
+  "image_AUROC": 1.0,
+  "image_F1Score": 0.9919999837875366,
+  "pixel_AUROC": 0.9856373071670532,
+  "pixel_AUPRO": 0.945068359375,
+  "fit_s": 86.7,
+  "test_s": 14.6,
+  "n_test": 83
+}

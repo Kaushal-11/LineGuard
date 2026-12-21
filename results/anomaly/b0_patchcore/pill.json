@@ -1,0 +1,10 @@
+{
+  "category": "pill",
+  "image_AUROC": 0.9470812678337097,
+  "image_F1Score": 0.9523809552192688,
+  "pixel_AUROC": 0.9811621904373169,
+  "pixel_AUPRO": 0.9504774808883667,
+  "fit_s": 145.6,
+  "test_s": 33.6,
+  "n_test": 167
+}

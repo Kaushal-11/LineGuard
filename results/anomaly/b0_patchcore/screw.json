@@ -1,0 +1,10 @@
+{
+  "category": "screw",
+  "image_AUROC": 0.966591477394104,
+  "image_F1Score": 0.9551020264625549,
+  "pixel_AUROC": 0.9889435768127441,
+  "pixel_AUPRO": 0.939106285572052,
+  "fit_s": 201.3,
+  "test_s": 27.2,
+  "n_test": 160
+}

@@ -1,0 +1,10 @@
+{
+  "category": "carpet",
+  "image_AUROC": 0.9867575168609619,
+  "image_F1Score": 0.9717513918876648,
+  "pixel_AUROC": 0.9907797574996948,
+  "pixel_AUPRO": 0.9486523866653442,
+  "fit_s": 163.9,
+  "test_s": 22.4,
+  "n_test": 117
+}

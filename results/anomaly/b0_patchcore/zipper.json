@@ -1,0 +1,10 @@
+{
+  "category": "zipper",
+  "image_AUROC": 0.9789916276931763,
+  "image_F1Score": 0.9831932783126831,
+  "pixel_AUROC": 0.9813789129257202,
+  "pixel_AUPRO": 0.9339795112609863,
+  "fit_s": 119.7,
+  "test_s": 23.7,
+  "n_test": 151
+}

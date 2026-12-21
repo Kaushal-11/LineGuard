@@ -1,0 +1,10 @@
+{
+  "category": "capsule",
+  "image_AUROC": 0.9932190179824829,
+  "image_F1Score": 0.9767441749572754,
+  "pixel_AUROC": 0.9900459051132202,
+  "pixel_AUPRO": 0.9340423941612244,
+  "fit_s": 100.8,
+  "test_s": 30.6,
+  "n_test": 132
+}

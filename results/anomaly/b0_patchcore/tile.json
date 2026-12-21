@@ -1,0 +1,10 @@
+{
+  "category": "tile",
+  "image_AUROC": 1.0,
+  "image_F1Score": 0.9940119981765747,
+  "pixel_AUROC": 0.9556645154953003,
+  "pixel_AUPRO": 0.8635773062705994,
+  "fit_s": 108.0,
+  "test_s": 20.5,
+  "n_test": 117
+}

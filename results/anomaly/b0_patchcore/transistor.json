@@ -1,0 +1,10 @@
+{
+  "category": "transistor",
+  "image_AUROC": 0.9933333396911621,
+  "image_F1Score": 0.9620253443717957,
+  "pixel_AUROC": 0.9733749628067017,
+  "pixel_AUPRO": 0.946713924407959,
+  "fit_s": 96.1,
+  "test_s": 22.4,
+  "n_test": 100
+}
