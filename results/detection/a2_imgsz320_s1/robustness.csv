@@ -1,0 +1,16 @@
+corruption,severity,map50,map50_95
+brightness_up,1,0.748,0.4316
+brightness_up,2,0.724,0.4082
+brightness_up,3,0.7163,0.4059
+brightness_down,1,0.7425,0.4267
+brightness_down,2,0.722,0.4104
+brightness_down,3,0.7,0.3917
+motion_blur,1,0.6442,0.371
+motion_blur,2,0.5435,0.3094
+motion_blur,3,0.4841,0.2688
+gaussian_noise,1,0.5543,0.2879
+gaussian_noise,2,0.3417,0.1638
+gaussian_noise,3,0.2289,0.1026
+jpeg,1,0.7326,0.407
+jpeg,2,0.6355,0.3342
+jpeg,3,0.3205,0.1587

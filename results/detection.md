@@ -1,7 +1,8 @@
 # Detection results (NEU-DET)
 
 All runs: 100 epochs, batch 16, seed 42, one T4 GPU.
-Split: 1260 train / 271 val / 269 test images (`data/splits/`). One seed per run so far.
+Split: 1260 train / 271 val / 269 test images (`data/splits/`). a0, a1 and a3 have one
+seed each. a2 was repeated with seeds 1 and 2 ([below](#seeds-a2_imgsz320)).
 Model choices are made on the val split. Test numbers are reported but not used to pick.
 
 | Run | Model | Change | Notebook |
@@ -10,6 +11,7 @@ Model choices are made on the val split. Test numbers are reported but not used 
 | a1_yolo11s | YOLO11s | newer architecture | [01_detection_a1_yolo11s](../notebooks/01_detection_a1_yolo11s.ipynb) |
 | a2_imgsz320 | YOLO11s | 320 px input (native images are 200 px) | [01_detection_a2_imgsz320](../notebooks/01_detection_a2_imgsz320.ipynb) |
 | a3_no_mosaic | YOLO11s | mosaic augmentation off | [01_detection_a3_no_mosaic](../notebooks/01_detection_a3_no_mosaic.ipynb) |
+| a2_imgsz320_s1, _s2 | YOLO11s | a2 with seeds 1 and 2 | [01_detection_a2_imgsz320_seeds](../notebooks/01_detection_a2_imgsz320_seeds.ipynb) |
 
 ## Overall
 
@@ -64,8 +66,47 @@ dropping the input size to 320 px (a2) each raise the share of accuracy kept und
 corruption from 74% to 82%. At JPEG quality 10, for example, a1 keeps 0.095 mAP, while
 a2 and a3 keep 0.324 and 0.288. Both changes plausibly make the model rely less on
 fine, pixel-level texture: a 320 px input does not upsample the 200 px image as much,
-and without mosaic the model is not trained on shrunken tiles. This is a hypothesis and
-still needs seeds to confirm.
+and without mosaic the model is not trained on shrunken tiles. This is a hypothesis.
+The seed runs below confirm the a2 result, but not yet why it happens.
+
+## Seeds (a2_imgsz320)
+
+The same config trained with three seeds. Seed 42 is the original a2 run.
+
+| Seed | Val mAP@0.5 | Val mAP@0.5:0.95 | Test mAP@0.5 | Test mAP@0.5:0.95 | Mean corrupted mAP@0.5 | Retained |
+|---|---|---|---|---|---|---|
+| 42 | 0.724 | 0.407 | 0.722 | 0.414 | 0.590 | 82% |
+| 1 | 0.724 | 0.399 | 0.738 | 0.422 | 0.589 | 80% |
+| 2 | 0.711 | 0.406 | 0.724 | 0.415 | 0.565 | 78% |
+| **Mean ± std** | **0.720 ± 0.007** | **0.404 ± 0.004** | **0.728 ± 0.008** | **0.417 ± 0.004** | **0.581 ± 0.014** | **80% ± 2%** |
+
+Std is the sample std over the three seeds.
+
+| Corruption (mean of 3 severities) | a1_yolo11s (seed 42) | a2_imgsz320 (3 seeds) |
+|---|---|---|
+| Brightness up | 0.747 | 0.720 ± 0.009 |
+| Brightness down | 0.741 | 0.710 ± 0.010 |
+| Motion blur | 0.534 | 0.557 ± 0.023 |
+| Gaussian noise | 0.339 | 0.372 ± 0.022 |
+| JPEG | 0.424 | 0.547 ± 0.028 |
+
+Per class (test AP@0.5, mean ± std): scratches 0.914 ± 0.005, patches 0.867 ± 0.004,
+inclusion 0.845 ± 0.007, pitted surface 0.759 ± 0.035, rolled-in scale 0.600 ± 0.023,
+crazing 0.383 ± 0.014.
+
+What the seeds show:
+
+- Val mAP@0.5 varies by 0.013 between seeds of the same config. That is about the
+  spread between all four configs (0.017), so clean val accuracy really does not
+  separate them.
+- The robustness gain holds. Across seeds a2 keeps 78–82% of its accuracy under
+  corruption, while a1 keeps 74% and a0 72%. Most of the gain comes from JPEG
+  compression (0.547 vs. 0.424), followed by noise and blur.
+- On test, a2 is 0.728 ± 0.008, a little below the 640 px runs (0.741–0.769). Those runs
+  have a single seed each, so the size of the gap is uncertain. It is likely a real cost
+  of the smaller input of around 0.02–0.03 mAP@0.5.
+- a3 (82%, one seed) is in the same range as a2. Telling them apart would need seeds for
+  a3 too.
 
 ## Speed
 
@@ -82,9 +123,12 @@ parts inspected per second.
 
 ## Current choice
 
-**a2_imgsz320** has the best val mAP@0.5 among the YOLO11s runs (tied within noise), keeps
-82% of its accuracy under corruption, and is 4x faster than any 640 px run. It is the
-config for the seed runs.
+**a2_imgsz320.** It ties the other runs on val mAP (0.720 ± 0.007 over 3 seeds) and keeps
+80% ± 2% of its accuracy under corruption, against 72–74% for the 640 px mosaic runs. It
+is also 4x faster than any 640 px run. The cost is about 0.02–0.03 test mAP@0.5 against
+the 640 px runs. For a line that needs ~30 parts/s on a CPU and sees compression and
+sensor noise, that is the better trade.
 
 Raw files: [a0_yolov8s](detection/a0_yolov8s/), [a1_yolo11s](detection/a1_yolo11s/),
-[a2_imgsz320](detection/a2_imgsz320/), [a3_no_mosaic](detection/a3_no_mosaic/)
+[a2_imgsz320](detection/a2_imgsz320/) ([s1](detection/a2_imgsz320_s1/),
+[s2](detection/a2_imgsz320_s2/)), [a3_no_mosaic](detection/a3_no_mosaic/)
