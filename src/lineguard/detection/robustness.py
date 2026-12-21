@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from lineguard.detection.utils import train_imgsz
 from lineguard.paths import data_dir, results_dir
 
 SEVERITIES = (1, 2, 3)
@@ -68,12 +69,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", required=True, type=Path)
     ap.add_argument("--data-root", type=Path, default=data_dir() / "neu_det_yolo")
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, help="defaults to the training size")
     args = ap.parse_args()
 
     from ultralytics import YOLO
 
     model = YOLO(str(args.weights))
+    imgsz = args.imgsz or train_imgsz(model)
     run = args.weights.parent.parent.name
     out_dir = results_dir() / "detection" / run
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -84,7 +86,7 @@ def main() -> None:
         for sev in SEVERITIES:
             dst = tmp / f"{kind}_{sev}"
             data_yaml = build_corrupted_set(args.data_root, dst, kind, sev)
-            m = model.val(data=str(data_yaml), split="test", imgsz=args.imgsz,
+            m = model.val(data=str(data_yaml), split="test", imgsz=imgsz,
                           plots=False, verbose=False)
             rows.append({"corruption": kind, "severity": sev,
                          "map50": round(float(m.box.map50), 4),

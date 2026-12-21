@@ -9,15 +9,19 @@ import argparse
 import json
 from pathlib import Path
 
+from lineguard.detection.utils import train_imgsz
 from lineguard.paths import data_dir, results_dir
 
 
-def evaluate(weights: Path, data_yaml: Path, split: str = "test", imgsz: int = 640) -> dict:
+def evaluate(
+    weights: Path, data_yaml: Path, split: str = "test", imgsz: int | None = None
+) -> dict:
     from ultralytics import YOLO
 
     run = weights.parent.parent.name
     out_dir = results_dir() / "detection" / run
     model = YOLO(str(weights))
+    imgsz = imgsz or train_imgsz(model)
     m = model.val(
         data=str(data_yaml), split=split, imgsz=imgsz, project=str(out_dir.parent),
         name=f"{run}_{split}", exist_ok=True, plots=True,
@@ -49,7 +53,7 @@ def main() -> None:
     ap.add_argument("--weights", required=True, type=Path)
     ap.add_argument("--data", type=Path, default=data_dir() / "neu_det_yolo" / "data.yaml")
     ap.add_argument("--split", default="test", choices=["val", "test"])
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, help="defaults to the training size")
     args = ap.parse_args()
     evaluate(args.weights, args.data, args.split, args.imgsz)
 

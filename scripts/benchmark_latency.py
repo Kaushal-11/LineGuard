@@ -1,6 +1,8 @@
 """Measure ONNX inference latency (model forward pass only, no pre/post-processing).
 
-    python scripts/benchmark_latency.py --onnx best.onnx --imgsz 640 --batch 1 8
+    python scripts/benchmark_latency.py --onnx runs/detection/<run>/weights/best.onnx --batch 1 8
+
+Without --imgsz the training size is read from the run's args.yaml.
 """
 
 from __future__ import annotations
@@ -9,8 +11,17 @@ import argparse
 import json
 import platform
 import time
+from pathlib import Path
 
 import numpy as np
+import yaml
+
+
+def imgsz_from_run(onnx_path: Path, default: int = 640) -> int:
+    args_file = onnx_path.parent.parent / "args.yaml"
+    if args_file.exists():
+        return int(yaml.safe_load(args_file.read_text(encoding="utf-8")).get("imgsz", default))
+    return default
 
 
 def bench(session, imgsz: int, batch: int, warmup: int, iters: int) -> dict:
@@ -35,7 +46,7 @@ def bench(session, imgsz: int, batch: int, warmup: int, iters: int) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", required=True)
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int)
     ap.add_argument("--batch", type=int, nargs="+", default=[1])
     ap.add_argument("--warmup", type=int, default=10)
     ap.add_argument("--iters", type=int, default=100)
@@ -43,6 +54,9 @@ def main() -> None:
     args = ap.parse_args()
 
     import onnxruntime as ort
+
+    if args.imgsz is None:
+        args.imgsz = imgsz_from_run(Path(args.onnx))
 
     providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if args.gpu else [
         "CPUExecutionProvider"
