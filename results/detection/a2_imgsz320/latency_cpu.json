@@ -1,0 +1,20 @@
+{
+  "model": "/kaggle/working/runs/detection/a2_imgsz320/weights/best.onnx",
+  "provider": "CPUExecutionProvider",
+  "cpu": "x86_64",
+  "imgsz": 320,
+  "results": [
+    {
+      "batch": 1,
+      "p50_ms": 33.59,
+      "p95_ms": 35.55,
+      "images_per_s": 29.7
+    },
+    {
+      "batch": 8,
+      "p50_ms": 263.98,
+      "p95_ms": 281.77,
+      "images_per_s": 30.0
+    }
+  ]
+}

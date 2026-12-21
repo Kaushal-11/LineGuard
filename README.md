@@ -11,12 +11,14 @@ documentation.
 
 ## Results so far
 
-| Component | Data | Result |
-|---|---|---|
-| Detection, YOLOv8s | NEU-DET test split | mAP@0.5 **0.769**, mAP@0.5:0.95 0.428 |
-| Detection, YOLO11s | NEU-DET test split | mAP@0.5 0.754, mAP@0.5:0.95 **0.433** |
-| Detection, YOLO11s, mosaic off | NEU-DET test split | mAP@0.5 0.741, keeps **82%** of it under blur/noise/JPEG/lighting (vs 72-74% with mosaic) |
-| CPU inference (ONNX, 2 vCPU) | 640 px | ~130-150 ms per image |
+Four detection runs on NEU-DET (one seed each), compared on accuracy, robustness and speed:
+
+| Run | Test mAP@0.5 | Accuracy kept under blur/noise/JPEG/lighting | CPU latency (ONNX, 2 vCPU) |
+|---|---|---|---|
+| YOLOv8s, 640 px | **0.769** | 72% | 153 ms |
+| YOLO11s, 640 px | 0.754 | 74% | 134 ms |
+| YOLO11s, 320 px | 0.722 | **82%** | **34 ms** |
+| YOLO11s, 640 px, mosaic off | 0.741 | **82%** | 129 ms |
 
 Details: [results/detection.md](results/detection.md)
 
@@ -26,7 +28,7 @@ Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per st
 
 | Notebook | |
 |---|---|
-| 01_detection_<run> ([a0](notebooks/01_detection_a0_yolov8s.ipynb), [a1](notebooks/01_detection_a1_yolo11s.ipynb), [a3](notebooks/01_detection_a3_no_mosaic.ipynb)) | NEU-DET split, YOLO training, evaluation, robustness test, ONNX export and latency (one executed notebook per run) |
+| 01_detection_<run> ([a0](notebooks/01_detection_a0_yolov8s.ipynb), [a1](notebooks/01_detection_a1_yolo11s.ipynb), [a2](notebooks/01_detection_a2_imgsz320.ipynb), [a3](notebooks/01_detection_a3_no_mosaic.ipynb)) | NEU-DET split, YOLO training, evaluation, robustness test, ONNX export and latency (one executed notebook per run) |
 | [02_anomaly](notebooks/02_anomaly.ipynb) | PatchCore on all 15 MVTec AD categories |
 | [03_rag](notebooks/03_rag.ipynb) | Corpus indexing and RAG evaluation |
 
