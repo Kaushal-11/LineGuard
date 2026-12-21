@@ -1,0 +1,20 @@
+{
+  "model": "/kaggle/working/runs/detection/a1_yolo11s/weights/best.onnx",
+  "provider": "CPUExecutionProvider",
+  "cpu": "x86_64",
+  "imgsz": 640,
+  "results": [
+    {
+      "batch": 1,
+      "p50_ms": 133.75,
+      "p95_ms": 150.91,
+      "images_per_s": 7.4
+    },
+    {
+      "batch": 8,
+      "p50_ms": 1108.08,
+      "p95_ms": 1958.0,
+      "images_per_s": 6.7
+    }
+  ]
+}
