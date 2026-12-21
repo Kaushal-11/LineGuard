@@ -1,9 +1,9 @@
 # NEU-DET images are 200x200, check if 640 is really needed
 name: a2_imgsz320
-model: yolov8s.pt
+model: yolo11s.pt
 imgsz: 320
 epochs: 100
-batch: 32
+batch: 16
 patience: 30
 mosaic: 1.0
 close_mosaic: 10
