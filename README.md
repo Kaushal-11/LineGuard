@@ -27,6 +27,7 @@ Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per st
 | Notebook | |
 |---|---|
 | 01_detection_<run> ([a0](notebooks/01_detection_a0_yolov8s.ipynb), [a1](notebooks/01_detection_a1_yolo11s.ipynb), [a3](notebooks/01_detection_a3_no_mosaic.ipynb)) | NEU-DET split, YOLO training, evaluation, robustness test, ONNX export and latency (one executed notebook per run) |
+| [01_detection_eval](notebooks/01_detection_eval.ipynb) | Re-evaluate a trained run without retraining |
 | [02_anomaly](notebooks/02_anomaly.ipynb) | PatchCore on all 15 MVTec AD categories |
 | [03_rag](notebooks/03_rag.ipynb) | Corpus indexing and RAG evaluation |
 
