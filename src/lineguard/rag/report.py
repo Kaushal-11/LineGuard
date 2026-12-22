@@ -42,5 +42,18 @@ def validate_citations(cited: list[str], retrieved: list[str]) -> list[str]:
     return [c for c in cited if c not in allowed]
 
 
-def generate_report(detection: Detection) -> dict:
-    raise NotImplementedError
+def generate_report(detection: Detection, retriever, generator, k: int = 5) -> dict:
+    """Detection -> retrieval query -> cited maintenance report."""
+    query = detection_to_query(detection)
+    chunks = retriever.search(query, k=k)
+    report = generator.report(query, chunks)
+    report["query"] = query
+    report["confidence"] = detection.confidence
+    if detection.confidence < LOW_CONFIDENCE:
+        report["warning"] = "Low-confidence detection, manual verification advised."
+    report["sources"] = [
+        {"chunk_id": c.chunk_id, "doc_id": c.doc_id, "page_start": c.page_start,
+         "page_end": c.page_end}
+        for c in chunks
+    ]
+    return report

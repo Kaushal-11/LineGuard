@@ -1,1 +1,27 @@
-doc_id,title,url,license,pages
+doc_id,title,url,license,kind
+faa_ac43_13_1b,"FAA AC 43.13-1B: Acceptable Methods, Techniques, and Practices - Aircraft Inspection and Repair",https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_43.13-1B_w-chg1.pdf,US government work (public domain),pdf
+faa_ac43_4b,FAA AC 43-4B: Corrosion Control for Aircraft,https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_43-4B.pdf,US government work (public domain),pdf
+osha_3120,OSHA 3120: Control of Hazardous Energy (Lockout/Tagout),https://www.osha.gov/sites/default/files/publications/osha3120.pdf,US government work (public domain),pdf
+nioi2017,Nioi et al. (2017): Surface defect evolution in hot rolling of high-Si electrical steels (accepted version),https://eprints.whiterose.ac.uk/117657/3/Surface,CC BY-NC-ND 4.0,pdf
+us6067836,US6067836A: Method and system for suppressing formation of scale defects during hot finish rolling,https://patents.google.com/patent/US6067836A/en,US patent (public domain),patent
+us5235840,US5235840A: Process to control scale growth and minimize roll wear,https://patents.google.com/patent/US5235840A/en,US patent (public domain),patent
+us4019359,US4019359A: Method of hot rolling metal strip,https://patents.google.com/patent/US4019359A/en,US patent (public domain),patent
+us5661884,US5661884A: Offset high-pressure water descaling system,https://patents.google.com/patent/US5661884A/en,US patent (public domain),patent
+us5460023,US5460023A: Roll surface restoration system and method,https://patents.google.com/patent/US5460023A/en,US patent (public domain),patent
+us6625515,US6625515B2: Roll defect management process,https://patents.google.com/patent/US6625515B2/en,US patent (public domain),patent
+us3640114,US3640114A: Method of hot rolling metal,https://patents.google.com/patent/US3640114A/en,US patent (public domain),patent
+us8444909,US8444909B2: Hot-strip cooling device,https://patents.google.com/patent/US8444909B2/en,US patent (public domain),patent
+us6039283,US6039283A: Thin strip coiling system,https://patents.google.com/patent/US6039283A/en,US patent (public domain),patent
+us2411791,US2411791A: Pickling of ferrous metals,https://patents.google.com/patent/US2411791A/en,US patent (public domain),patent
+us3329619,US3329619A: Pickling ferrous metal,https://patents.google.com/patent/US3329619A/en,US patent (public domain),patent
+us4949778,US4949778A: Immersion nozzle for continuous casting,https://patents.google.com/patent/US4949778A/en,US patent (public domain),patent
+sop_rolled_in_scale,SOP-HSM-01: Rolled-in scale on hot-rolled strip,corpus/synthetic/sop_rolled_in_scale.md,"synthetic, written for this project",synthetic
+sop_scratches,SOP-HSM-02: Scratches on hot-rolled strip,corpus/synthetic/sop_scratches.md,"synthetic, written for this project",synthetic
+sop_inclusions,SOP-HSM-03: Inclusions and slivers on rolled strip,corpus/synthetic/sop_inclusions.md,"synthetic, written for this project",synthetic
+sop_pitted_surface,SOP-HSM-04: Pitted surface,corpus/synthetic/sop_pitted_surface.md,"synthetic, written for this project",synthetic
+sop_crazing,SOP-HSM-05: Crazing (network cracking) on strip surface,corpus/synthetic/sop_crazing.md,"synthetic, written for this project",synthetic
+sop_patches,SOP-HSM-06: Patches (irregular surface patches),corpus/synthetic/sop_patches.md,"synthetic, written for this project",synthetic
+sop_work_roll_inspection,SOP-HSM-07: Work roll inspection and grinding,corpus/synthetic/sop_work_roll_inspection.md,"synthetic, written for this project",synthetic
+sop_defect_alert_response,SOP-QA-01: Responding to automatic surface inspection alerts,corpus/synthetic/sop_defect_alert_response.md,"synthetic, written for this project",synthetic
+sop_mill_access_lockout,SOP-SAF-01: Access to the mill line for inspection,corpus/synthetic/sop_mill_access_lockout.md,"synthetic, written for this project",synthetic
+sop_inspection_camera_care,SOP-QA-02: Care of the surface inspection cameras and lighting,corpus/synthetic/sop_inspection_camera_care.md,"synthetic, written for this project",synthetic
