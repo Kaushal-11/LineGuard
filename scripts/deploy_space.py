@@ -1,4 +1,4 @@
-"""Upload the Gradio demo to a Hugging Face Space (needs `hf auth login` first).
+"""Upload the browser demo to a static Hugging Face Space (needs `hf auth login` first).
 
     python scripts/deploy_space.py --space Kaushalb11/lineguard
 """
@@ -19,12 +19,9 @@ def main() -> None:
     args = ap.parse_args()
 
     api = HfApi()
-    api.create_repo(args.space, repo_type="space", space_sdk="gradio", exist_ok=True)
-    files = {
-        ROOT / "deploy/space/README.md": "README.md",
-        ROOT / "deploy/space/requirements.txt": "requirements.txt",
-        ROOT / "app/demo.py": "app.py",
-    }
+    api.create_repo(args.space, repo_type="space", space_sdk="static", exist_ok=True)
+    space = ROOT / "deploy/space"
+    files = {p: p.name for p in (space / "README.md", space / "index.html", space / "lineguard.js")}
     files.update({p: f"examples/{p.name}" for p in (ROOT / "app/examples").glob("*.jpg")})
     for local, remote in files.items():
         api.upload_file(path_or_fileobj=local, path_in_repo=remote, repo_id=args.space,

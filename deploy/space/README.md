@@ -3,14 +3,13 @@ title: LineGuard
 emoji: 🔍
 colorFrom: gray
 colorTo: blue
-sdk: gradio
-sdk_version: 6.34.0
-app_file: app.py
+sdk: static
+app_file: index.html
 pinned: false
 license: agpl-3.0
-short_description: Steel surface defect detection (YOLO11s, NEU-DET)
+short_description: Steel surface defect detection in the browser (YOLO11s)
 ---
 
-Demo for [LineGuard](https://github.com/Kaushal-11/LineGuard). The model is
-[Kaushalb11/lineguard-neu-det-yolo](https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo),
-run with ONNX Runtime on CPU.
+Demo for [LineGuard](https://github.com/Kaushal-11/LineGuard). The model
+([Kaushalb11/lineguard-neu-det-yolo](https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo))
+runs in the browser with ONNX Runtime Web.

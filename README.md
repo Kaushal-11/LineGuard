@@ -7,7 +7,8 @@ documentation.
 - **Anomaly detection:** PatchCore on MVTec AD, trained only on defect-free images
 - **Maintenance assistant:** hybrid retrieval (BM25 + bge-m3 + reranker) over technical
   manuals. It turns a detection into a report that cites its sources.
-- **Serving:** FastAPI + Docker, with a Gradio demo
+- **Serving:** FastAPI + Docker. The detector also runs in the browser:
+  **[live demo](https://huggingface.co/spaces/Kaushalb11/lineguard)**
 
 ## Results so far
 
@@ -108,7 +109,9 @@ docker build -f docker/Dockerfile -t lineguard .
 docker run -p 8000:8000 lineguard
 ```
 
-Gradio demo:
+The [live demo](https://huggingface.co/spaces/Kaushalb11/lineguard) runs the same model in
+the browser with ONNX Runtime Web (`deploy/space/`, deployed with `scripts/deploy_space.py`).
+The Gradio version runs locally:
 
 ```bash
 pip install -e ".[demo]"
@@ -126,7 +129,7 @@ src/lineguard/
   rag/          ingestion, retrieval, report generation, evaluation
   api/          FastAPI service
 app/            Gradio demo and example images
-deploy/space/   Hugging Face Space config
+deploy/space/   browser demo (static Hugging Face Space)
 notebooks/      GPU notebooks
 scripts/        dataset download, latency benchmark, Space deploy
 tests/
