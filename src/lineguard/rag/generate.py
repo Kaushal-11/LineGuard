@@ -29,10 +29,25 @@ Leave a list empty if the context says nothing about it."""
 CITATION = re.compile(r"\[([A-Za-z0-9_]+#\d{4})\]")
 
 
-def format_context(chunks: list[Chunk]) -> str:
-    return "\n\n".join(
-        f"[{c.chunk_id}] {c.title} (pages {c.page_start}-{c.page_end})\n{c.text}" for c in chunks
-    )
+CHUNK_TOKENS = 900
+DOT_LEADER = re.compile(r"(?:\s?\.){4,}")
+
+
+def compact(text: str) -> str:
+    """Drop table-of-contents dot leaders, which cost the LLM thousands of tokens."""
+    return re.sub(r"[ \t]{2,}", " ", DOT_LEADER.sub(" ... ", text))
+
+
+def format_context(chunks: list[Chunk], tokenizer=None, max_tokens: int = CHUNK_TOKENS) -> str:
+    parts = []
+    for c in chunks:
+        text = compact(c.text)
+        if tokenizer is not None:
+            ids = tokenizer(text, add_special_tokens=False).input_ids
+            if len(ids) > max_tokens:
+                text = tokenizer.decode(ids[:max_tokens]) + " [...]"
+        parts.append(f"[{c.chunk_id}] {c.title} (pages {c.page_start}-{c.page_end})\n{text}")
+    return "\n\n".join(parts)
 
 
 def extract_citations(text: str) -> list[str]:
@@ -88,8 +103,14 @@ class Generator:
         return self.tokenizer.decode(out[0, ids.shape[1] :], skip_special_tokens=True).strip()
 
     def answer(self, question: str, chunks: list[Chunk]) -> dict:
-        user = f"Context:\n{format_context(chunks)}\n\nQuestion: {question}"
-        text = self.chat(ANSWER_SYSTEM, user)
+        import torch
+
+        try:
+            text = self._answer(question, chunks)
+        except torch.OutOfMemoryError:  # rare very long prompt: retry with the top 3 passages
+            torch.cuda.empty_cache()
+            chunks = chunks[:3]
+            text = self._answer(question, chunks)
         cited = extract_citations(text)
         return {
             "answer": text,
@@ -98,8 +119,13 @@ class Generator:
             "invalid_citations": validate_citations(cited, [c.chunk_id for c in chunks]),
         }
 
+    def _answer(self, question: str, chunks: list[Chunk]) -> str:
+        user = f"Context:\n{format_context(chunks, self.tokenizer)}\n\nQuestion: {question}"
+        return self.chat(ANSWER_SYSTEM, user)
+
     def report(self, query: str, chunks: list[Chunk]) -> dict:
-        text = self.chat(REPORT_SYSTEM, f"Context:\n{format_context(chunks)}\n\nDetection: {query}")
+        context = format_context(chunks, self.tokenizer)
+        text = self.chat(REPORT_SYSTEM, f"Context:\n{context}\n\nDetection: {query}")
         m = re.search(r"\{.*\}", text, re.S)
         try:
             report = json.loads(m.group(0)) if m else {}

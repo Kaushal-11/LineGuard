@@ -124,3 +124,23 @@ def test_bm25_sparse_vectors_saturate_term_frequency():
     one, many = bm25_doc_vectors(["rust here", "rust rust rust rust"])
     assert many[term_id("rust")] > one[term_id("rust")]
     assert many[term_id("rust")] < 2.2  # bounded by k1 + 1
+
+
+def test_format_context_drops_dot_leaders_and_caps_tokens():
+    from lineguard.rag.generate import compact, format_context
+
+    assert compact("8-33. Fuel Tank Caps ........ 8-12") == "8-33. Fuel Tank Caps ... 8-12"
+    assert compact("Section 2 . . . . . . 14") == "Section 2 ... 14"
+    assert compact("Fig. 3. Use 1.5 mm.") == "Fig. 3. Use 1.5 mm."
+
+    class WordTokenizer:
+        def __call__(self, text, add_special_tokens=False):
+            return type("T", (), {"input_ids": text.split()})()
+
+        def decode(self, ids):
+            return " ".join(ids)
+
+    chunk = _chunk(0, " ".join(f"w{i}" for i in range(50)))
+    ctx = format_context([chunk], WordTokenizer(), max_tokens=10)
+    assert ctx.endswith("w9 [...]") and "w10" not in ctx
+    assert ctx.startswith("[d0#0000] Doc 0 (pages 1-1)")
