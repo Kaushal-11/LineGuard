@@ -2,13 +2,6 @@ import pytest
 
 from lineguard.rag.evaluate import first_hit_rank, hit_rate_and_mrr
 from lineguard.rag.report import Detection, detection_to_query, validate_citations
-from lineguard.rag.retriever import reciprocal_rank_fusion
-
-
-def test_rrf_rewards_agreement():
-    fused = reciprocal_rank_fusion([["a", "b", "c"], ["b", "a", "d"]])
-    assert set(fused[:2]) == {"a", "b"}
-    assert fused.index("c") > 1 and fused.index("d") > 1
 
 
 def test_detection_to_query_uses_relative_size_and_position():

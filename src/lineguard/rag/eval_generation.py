@@ -54,6 +54,7 @@ def main() -> None:
         cfg["retrieval"]["candidates"],
         cfg["retrieval"]["rrf_k"],
         embeddings=np.load(emb) if emb.exists() else None,
+        location=":memory:",
     )
     gen = Generator(cfg["generation"]["model"], cfg["generation"]["max_new_tokens"])
     k = cfg["retrieval"]["top_k"]

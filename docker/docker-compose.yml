@@ -1,0 +1,24 @@
+# docker compose -f docker/docker-compose.yml up -d
+# then load the RAG index once: python -m lineguard.rag.index --qdrant http://localhost:6333
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      LINEGUARD_QDRANT: http://qdrant:6333
+    depends_on:
+      - qdrant
+
+volumes:
+  qdrant_data:

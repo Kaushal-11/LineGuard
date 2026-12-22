@@ -64,3 +64,63 @@ def test_generate_report_warns_on_low_confidence():
     assert low["sources"][0]["page_end"] == 2
     high = generate_report(Detection("crazing", 0.8, 0, 0, 1, 1), FakeRetriever(), FakeGenerator())
     assert "warning" not in high
+
+
+def _chunk(i, text, synthetic=False):
+    from lineguard.rag.ingest import Chunk
+
+    return Chunk(f"d{i}#0000", f"d{i}", f"Doc {i}", 1, 1, text, synthetic)
+
+
+class _FakeEncoder:
+    def __init__(self, vocab):
+        self.vocab = vocab
+
+    def encode(self, texts):
+        import numpy as np
+
+        out = np.array(
+            [[float(w in t.lower()) for w in self.vocab] for t in texts], dtype=np.float32
+        )
+        return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+
+
+@pytest.fixture
+def qdrant_retriever():
+    pytest.importorskip("qdrant_client")
+    from lineguard.rag.retriever import HybridRetriever, chunk_text
+
+    chunks = [
+        _chunk(0, "scale pits on the strip after descaling with high pressure water"),
+        _chunk(1, "work roll scratches from a stuck pinch roll"),
+        _chunk(2, "lockout tagout before entering the mill stand", synthetic=True),
+        _chunk(3, "inclusions come from slag carried into the mould"),
+    ]
+    enc = _FakeEncoder(["scale", "roll", "lockout", "slag", "water"])
+    r = HybridRetriever(chunks, embeddings=enc.encode([chunk_text(c) for c in chunks]))
+    r.encoder = enc
+    return r
+
+
+def test_qdrant_bm25_dense_and_hybrid(qdrant_retriever):
+    r = qdrant_retriever
+    assert r.index.count() == 4
+    assert r.search("pinch roll scratches", k=1, mode="bm25")[0].doc_id == "d1"
+    assert r.search("slag", k=1, mode="dense")[0].doc_id == "d3"
+    top = r.search("descaling water scale", k=2, mode="hybrid")
+    assert top[0].doc_id == "d0" and len(top) == 2
+
+
+def test_qdrant_filter_drops_synthetic(qdrant_retriever):
+    r = qdrant_retriever
+    assert r.search("lockout tagout", k=1, mode="bm25")[0].synthetic
+    hits = r.search("lockout tagout", k=4, mode="hybrid", exclude_synthetic=True)
+    assert hits and not any(c.synthetic for c in hits)
+
+
+def test_bm25_sparse_vectors_saturate_term_frequency():
+    from lineguard.rag.retriever import bm25_doc_vectors, term_id
+
+    one, many = bm25_doc_vectors(["rust here", "rust rust rust rust"])
+    assert many[term_id("rust")] > one[term_id("rust")]
+    assert many[term_id("rust")] < 2.2  # bounded by k1 + 1

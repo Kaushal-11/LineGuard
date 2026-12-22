@@ -109,6 +109,14 @@ docker build -f docker/Dockerfile -t lineguard .
 docker run -p 8000:8000 lineguard
 ```
 
+With the Qdrant vector database for the maintenance assistant (both images are free and run
+locally):
+
+```bash
+docker compose -f docker/docker-compose.yml up -d
+python -m lineguard.rag.index --qdrant http://localhost:6333
+```
+
 The [live demo](https://huggingface.co/spaces/Kaushalb11/lineguard) runs the same model in
 the browser with ONNX Runtime Web (`deploy/space/`, deployed with `scripts/deploy_space.py`).
 The Gradio version runs locally:
@@ -126,12 +134,12 @@ src/lineguard/
   data/         NEU-DET -> YOLO conversion and fixed split
   detection/    train, evaluate, robustness, export
   anomaly/      PatchCore training and evaluation
-  rag/          ingestion, retrieval, report generation, evaluation
+  rag/          ingestion, Qdrant hybrid retrieval, report generation, evaluation
   api/          FastAPI service
 app/            Gradio demo and example images
 deploy/space/   browser demo (static Hugging Face Space)
 notebooks/      GPU notebooks
-scripts/        dataset download, latency benchmark, Space deploy
+scripts/        dataset and corpus download, latency benchmark, Space deploy
 tests/
 ```
 

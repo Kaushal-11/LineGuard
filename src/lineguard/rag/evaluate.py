@@ -134,9 +134,11 @@ def main() -> None:
             candidates=cfg["retrieval"]["candidates"],
             rrf_k=cfg["retrieval"]["rrf_k"],
             embeddings=embeddings,
+            location=":memory:",
+            collection=f"lineguard_{size}",
         )
         if needs_dense and embeddings is None:
-            np.save(emb_path, retriever.dense.embeddings)
+            np.save(emb_path, retriever.embeddings)
 
         all_chunks = [vars(c) for c in chunks]
         for mode in modes:

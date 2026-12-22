@@ -1,22 +1,31 @@
-"""Hybrid retrieval: BM25 + bge-m3, fused with RRF, then reranked."""
+"""Hybrid retrieval on Qdrant: BM25 sparse + bge-m3 dense, fused with RRF, then reranked.
+
+One Qdrant collection holds both indexes. Each point has a dense vector ("dense")
+and a BM25 sparse vector ("bm25"). The document side stores the BM25 term-frequency
+part and Qdrant applies IDF at query time (Modifier.IDF), so the sparse score is
+standard BM25. Hybrid search is one Query API call: two prefetches fused with RRF.
+
+`location` picks the backend: ":memory:" (evaluation), a folder (local mode) or a
+Qdrant server URL such as http://localhost:6333 (docker/docker-compose.yml).
+"""
 
 from __future__ import annotations
 
+import os
 import re
+import warnings
+import zlib
+from collections import Counter
 
 import numpy as np
 
 from lineguard.rag.ingest import Chunk
 
 MODES = ("bm25", "dense", "hybrid", "hybrid_rerank")
-
-
-def reciprocal_rank_fusion(rankings: list[list[str]], k: int = 60) -> list[str]:
-    scores: dict[str, float] = {}
-    for ranking in rankings:
-        for rank, doc_id in enumerate(ranking, start=1):
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
-    return sorted(scores, key=lambda d: (-scores[d], d))
+DENSE = "dense"
+SPARSE = "bm25"
+BM25_K1 = 1.2
+BM25_B = 0.75
 
 
 def tokenize(text: str) -> list[str]:
@@ -27,36 +36,144 @@ def chunk_text(c: Chunk) -> str:
     return f"{c.title}\n{c.text}"
 
 
-class BM25Index:
-    def __init__(self, chunks: list[Chunk]):
-        from rank_bm25 import BM25Okapi
-
-        self.ids = [c.chunk_id for c in chunks]
-        self.bm25 = BM25Okapi([tokenize(chunk_text(c)) for c in chunks])
-
-    def search(self, query: str, k: int) -> list[str]:
-        scores = self.bm25.get_scores(tokenize(query))
-        return [self.ids[i] for i in np.argsort(-scores)[:k]]
+def term_id(token: str) -> int:
+    return zlib.crc32(token.encode()) & 0x7FFFFFFF
 
 
-class DenseIndex:
-    def __init__(self, chunks: list[Chunk], model_name: str, embeddings: np.ndarray | None = None):
+def bm25_doc_vectors(texts: list[str], k1: float = BM25_K1, b: float = BM25_B) -> list[dict]:
+    docs = [Counter(tokenize(t)) for t in texts]
+    lengths = [sum(d.values()) for d in docs]
+    avgdl = (sum(lengths) / len(lengths)) if lengths else 1.0
+    out = []
+    for d, dl in zip(docs, lengths, strict=True):
+        norm = k1 * (1 - b + b * dl / avgdl)
+        out.append({term_id(t): tf * (k1 + 1) / (tf + norm) for t, tf in d.items()})
+    return out
+
+
+def bm25_query_vector(query: str) -> dict[int, float]:
+    return {term_id(t): float(n) for t, n in Counter(tokenize(query)).items()}
+
+
+def make_client(location: str | None = None):
+    from qdrant_client import QdrantClient
+
+    location = location or os.environ.get("LINEGUARD_QDRANT", ":memory:")
+    if location == ":memory:":
+        return QdrantClient(location=":memory:")
+    if location.startswith(("http://", "https://")):
+        return QdrantClient(url=location, api_key=os.environ.get("LINEGUARD_QDRANT_API_KEY"))
+    return QdrantClient(path=location)
+
+
+def _sparse(vec: dict[int, float]):
+    from qdrant_client import models
+
+    return models.SparseVector(indices=list(vec), values=list(vec.values()))
+
+
+class Encoder:
+    def __init__(self, model_name: str):
         from sentence_transformers import SentenceTransformer
 
-        self.ids = [c.chunk_id for c in chunks]
         self.model = SentenceTransformer(model_name)
-        if embeddings is None:
-            embeddings = self.encode([chunk_text(c) for c in chunks])
-        self.embeddings = embeddings
 
     def encode(self, texts: list[str]) -> np.ndarray:
         return self.model.encode(
             texts, batch_size=16, normalize_embeddings=True, show_progress_bar=len(texts) > 100
         )
 
-    def search(self, query: str, k: int) -> list[str]:
-        scores = self.embeddings @ self.encode([query])[0]
-        return [self.ids[i] for i in np.argsort(-scores)[:k]]
+
+class QdrantIndex:
+    def __init__(self, client, collection: str):
+        self.client = client
+        self.collection = collection
+
+    def build(self, chunks: list[Chunk], embeddings: np.ndarray | None, batch: int = 128) -> None:
+        from qdrant_client import models
+
+        if self.client.collection_exists(self.collection):
+            self.client.delete_collection(self.collection)
+        dense = {}
+        if embeddings is not None:
+            dense[DENSE] = models.VectorParams(
+                size=int(embeddings.shape[1]), distance=models.Distance.COSINE
+            )
+        self.client.create_collection(
+            self.collection,
+            vectors_config=dense,
+            sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # local mode ignores payload indexes, servers use them
+            self.client.create_payload_index(
+                self.collection, "synthetic", models.PayloadSchemaType.BOOL
+            )
+            self.client.create_payload_index(
+                self.collection, "doc_id", models.PayloadSchemaType.KEYWORD
+            )
+        sparse = bm25_doc_vectors([chunk_text(c) for c in chunks])
+        for start in range(0, len(chunks), batch):
+            points = []
+            for i in range(start, min(start + batch, len(chunks))):
+                vec = {SPARSE: _sparse(sparse[i])}
+                if embeddings is not None:
+                    vec[DENSE] = embeddings[i].tolist()
+                points.append(models.PointStruct(id=i, vector=vec, payload=vars(chunks[i])))
+            self.client.upsert(self.collection, points)
+
+    def count(self) -> int:
+        return self.client.count(self.collection).count
+
+    def query(
+        self,
+        mode: str,
+        query: str,
+        k: int,
+        dense_vec: np.ndarray | None = None,
+        candidates: int = 20,
+        rrf_k: int = 60,
+        query_filter=None,
+    ) -> list[Chunk]:
+        from qdrant_client import models
+
+        common = {"limit": k, "with_payload": True}
+        if mode == "bm25":
+            res = self.client.query_points(
+                self.collection,
+                query=_sparse(bm25_query_vector(query)),
+                using=SPARSE,
+                query_filter=query_filter,
+                **common,
+            )
+        elif mode == "dense":
+            res = self.client.query_points(
+                self.collection,
+                query=dense_vec.tolist(),
+                using=DENSE,
+                query_filter=query_filter,
+                **common,
+            )
+        elif mode == "hybrid":
+            res = self.client.query_points(
+                self.collection,
+                prefetch=[
+                    models.Prefetch(
+                        query=_sparse(bm25_query_vector(query)),
+                        using=SPARSE,
+                        limit=candidates,
+                        filter=query_filter,
+                    ),
+                    models.Prefetch(
+                        query=dense_vec.tolist(), using=DENSE, limit=candidates, filter=query_filter
+                    ),
+                ],
+                query=models.RrfQuery(rrf=models.Rrf(k=rrf_k)),
+                **common,
+            )
+        else:
+            raise ValueError(f"unknown mode {mode}")
+        return [Chunk(**p.payload) for p in res.points]
 
 
 class Reranker:
@@ -67,43 +184,67 @@ class Reranker:
         # bge-reranker-v2-m3 takes long inputs, smaller cross-encoders stop at 512
         self.model.max_length = min(1024, self.model.tokenizer.model_max_length)
 
-    def rerank(self, query: str, chunks: list[Chunk], k: int) -> list[str]:
+    def rerank(self, query: str, chunks: list[Chunk], k: int) -> list[Chunk]:
+        if not chunks:
+            return []
         scores = self.model.predict([(query, chunk_text(c)) for c in chunks], batch_size=8)
-        order = np.argsort(-np.asarray(scores))[:k]
-        return [chunks[i].chunk_id for i in order]
+        return [chunks[i] for i in np.argsort(-np.asarray(scores))[:k]]
 
 
 class HybridRetriever:
+    """Indexes chunks into a Qdrant collection and searches it in four modes.
+
+    Pass chunks=None to search a collection that already exists, for example one
+    built on a Qdrant server with `python -m lineguard.rag.index`.
+    """
+
     def __init__(
         self,
-        chunks: list[Chunk],
+        chunks: list[Chunk] | None,
         embedding_model: str | None = None,
         reranker_model: str | None = None,
         candidates: int = 20,
         rrf_k: int = 60,
         embeddings: np.ndarray | None = None,
+        location: str | None = None,
+        collection: str = "lineguard",
+        client=None,
     ):
-        self.chunks = {c.chunk_id: c for c in chunks}
         self.candidates = candidates
         self.rrf_k = rrf_k
-        self.bm25 = BM25Index(chunks)
-        self.dense = DenseIndex(chunks, embedding_model, embeddings) if embedding_model else None
+        self.encoder = Encoder(embedding_model) if embedding_model else None
         self.reranker = Reranker(reranker_model) if reranker_model else None
+        self.index = QdrantIndex(client or make_client(location), collection)
+        self.embeddings = embeddings
+        if chunks is not None:
+            if self.encoder is not None and self.embeddings is None:
+                self.embeddings = self.encoder.encode([chunk_text(c) for c in chunks])
+            self.index.build(chunks, self.embeddings)
 
-    def search(self, query: str, k: int = 5, mode: str = "hybrid_rerank") -> list[Chunk]:
+    @staticmethod
+    def _filter(exclude_synthetic: bool):
+        if not exclude_synthetic:
+            return None
+        from qdrant_client import models
+
+        return models.Filter(
+            must=[models.FieldCondition(key="synthetic", match=models.MatchValue(value=False))]
+        )
+
+    def search(
+        self,
+        query: str,
+        k: int = 5,
+        mode: str = "hybrid_rerank",
+        exclude_synthetic: bool = False,
+    ) -> list[Chunk]:
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
-        if mode == "bm25":
-            ids = self.bm25.search(query, k)
-        elif mode == "dense":
-            ids = self.dense.search(query, k)
-        else:
-            n = self.candidates
-            fused = reciprocal_rank_fusion(
-                [self.bm25.search(query, n), self.dense.search(query, n)], self.rrf_k
-            )[:n]
-            if mode == "hybrid":
-                ids = fused[:k]
-            else:
-                ids = self.reranker.rerank(query, [self.chunks[i] for i in fused], k)
-        return [self.chunks[i] for i in ids]
+        dense_vec = self.encoder.encode([query])[0] if mode != "bm25" else None
+        flt = self._filter(exclude_synthetic)
+        if mode != "hybrid_rerank":
+            return self.index.query(mode, query, k, dense_vec, self.candidates, self.rrf_k, flt)
+        pool = self.index.query(
+            "hybrid", query, self.candidates, dense_vec, self.candidates, self.rrf_k, flt
+        )
+        return self.reranker.rerank(query, pool, k)
