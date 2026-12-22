@@ -7,9 +7,12 @@ class BoxOut(BaseModel):
     cls: str
     confidence: float = Field(ge=0, le=1)
     xyxy: list[float] = Field(min_length=4, max_length=4)
+    # retrieval query for the maintenance assistant
+    query: str | None = None
 
 
 class InspectResponse(BaseModel):
+    image_size: list[int] = Field(min_length=2, max_length=2)  # width, height
     detections: list[BoxOut] = []
     anomaly_score: float | None = None
     anomaly_heatmap_png_b64: str | None = None

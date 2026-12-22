@@ -75,10 +75,44 @@ python scripts/benchmark_latency.py --onnx runs/detection/a0_yolov8s/weights/bes
 python -m lineguard.anomaly.train --config configs/anomaly/patchcore.yaml
 python -m lineguard.anomaly.evaluate --name b0_patchcore
 
-# demo and API
-pip install -e ".[demo]"
-LINEGUARD_DET_WEIGHTS=path/to/best.pt python app/demo.py
+```
+
+## API and demo
+
+Both run the detector with ONNX Runtime on CPU (no torch). The model is downloaded from
+[Hugging Face](https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo) on first use, or
+set `LINEGUARD_DET_ONNX` to a local `.onnx` file.
+
+```bash
+pip install -e ".[api]"
 uvicorn lineguard.api.main:app --reload
+curl -F image=@app/examples/scratches_114.jpg localhost:8000/inspect
+```
+
+```json
+{
+  "image_size": [200, 200],
+  "detections": [
+    {"cls": "scratches", "confidence": 0.8138, "xyxy": [151.1, 0.7, 177.0, 200.0],
+     "query": "scratches defect on steel surface, middle-right, covering about 13% ..."},
+    ...
+  ],
+  "timings_ms": {"preprocess": 2.63, "inference": 49.16, "postprocess": 0.85}
+}
+```
+
+Each detection carries a retrieval query for the maintenance assistant. Docker:
+
+```bash
+docker build -f docker/Dockerfile -t lineguard .
+docker run -p 8000:8000 lineguard
+```
+
+Gradio demo:
+
+```bash
+pip install -e ".[demo]"
+python app/demo.py
 ```
 
 ## Project structure
@@ -91,12 +125,15 @@ src/lineguard/
   anomaly/      PatchCore training and evaluation
   rag/          ingestion, retrieval, report generation, evaluation
   api/          FastAPI service
-app/            Gradio demo
+app/            Gradio demo and example images
+deploy/space/   Hugging Face Space config
 notebooks/      GPU notebooks
-scripts/        dataset download, latency benchmark
+scripts/        dataset download, latency benchmark, Space deploy
 tests/
 ```
 
 ## Data
 
-See [DATA_CARD.md](DATA_CARD.md). Datasets and model weights are not included in the repo.
+See [DATA_CARD.md](DATA_CARD.md). Datasets are not included in the repo, apart from six
+NEU-DET test images in `app/examples/`. Trained weights are on
+[Hugging Face](https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo).
