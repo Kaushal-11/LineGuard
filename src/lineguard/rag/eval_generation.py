@@ -61,8 +61,17 @@ def main() -> None:
 
     out_dir = results_dir() / "rag"
     out_dir.mkdir(parents=True, exist_ok=True)
+    answers_path = out_dir / "answers.jsonl"
+    done = {}
+    if answers_path.exists():  # resume after a crash
+        with answers_path.open(encoding="utf-8") as f:
+            done = {r["id"]: r for r in map(json.loads, filter(str.strip, f))}
     rows = []
+    out = answers_path.open("a", encoding="utf-8")
     for q in load_eval(args.eval):
+        if q["id"] in done:
+            rows.append(done[q["id"]])
+            continue
         chunks = retriever.search(q["question"], k=k)
         res = gen.answer(q["question"], chunks)
         row = {"id": q["id"], "type": q["type"], "question": q["question"], **res}
@@ -78,11 +87,10 @@ def main() -> None:
             )
             row["correct"] = (not res["refused"]) and verdict.strip().lower().startswith("yes")
         rows.append(row)
+        out.write(json.dumps(row, ensure_ascii=False) + "\n")
+        out.flush()
         print(row["id"], "refused" if res["refused"] else row.get("correct"))
-
-    with (out_dir / "answers.jsonl").open("w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    out.close()
 
     ans = [r for r in rows if r["type"] != "unanswerable"]
     una = [r for r in rows if r["type"] == "unanswerable"]

@@ -39,6 +39,23 @@ def extract_citations(text: str) -> list[str]:
     return list(dict.fromkeys(CITATION.findall(text)))
 
 
+def gpu_memory_budget(headroom_gib: float = 3.5) -> dict | None:
+    """Per-GPU weight budget that keeps room for activations on every card.
+
+    Without it, device_map="auto" fills GPU 0 first, which also holds the embedding and
+    reranker models, and long prompts then run out of memory there.
+    """
+    import torch
+
+    if not torch.cuda.is_available():
+        return None
+    budget = {}
+    for i in range(torch.cuda.device_count()):
+        free_gib = torch.cuda.mem_get_info(i)[0] / 2**30
+        budget[i] = f"{max(1, int(free_gib - headroom_gib))}GiB"
+    return budget
+
+
 class Generator:
     def __init__(self, model_name: str, max_new_tokens: int = 800):
         import torch
@@ -46,7 +63,10 @@ class Generator:
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_name, torch_dtype=torch.float16, device_map="auto"
+            model_name,
+            dtype=torch.float16,
+            device_map="auto",
+            max_memory=gpu_memory_budget(),
         )
         self.max_new_tokens = max_new_tokens
 
