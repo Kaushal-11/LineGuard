@@ -1,31 +1,31 @@
 id,source_id,original_question,rephrased_question
-q001r,q001,What causes rolled-in scale on hot-rolled strip?,
-q002r,q002,How can I tell which finishing stand is causing a periodic rolled-in scale defect?,
-q004r,q004,Which maintenance should be done on the descaler after rolled-in scale is found?,
-q007r,q007,What are the likely causes of scratches on hot strip?,
-q010r,q010,What should maintenance check on the run-out table when scratches are reported?,
-q011r,q011,Where do inclusion defects originate?,
-q016r,q016,What causes a pitted strip surface?,
-q017r,q017,Pits are not visible before pickling but appear after. What is the likely cause?,
-q022r,q022,What causes crazing on rolled strip?,
-q023r,q023,How can I check whether crazing comes from work roll fire cracks?,
-q027r,q027,What are the causes of patches on the strip surface?,
-q030r,q030,How are work rolls inspected after removal from the mill?,
-q036r,q036,When should repeated defect alerts be escalated to maintenance?,
-q040r,q040,Why do dirty camera windows reduce defect detection accuracy?,
-q046r,q046,Which iron oxide layer is the most abrasive to work rolls?,
-q049r,q049,How does thick iron oxide affect work rolls during hot rolling?,
-q050r,q050,Why does a transfer bar form a lot of secondary scale before finishing?,
-q054r,q054,What is fire cracking of mill rolls?,
-q055r,q055,What is roll banding?,
-q057r,q057,Which methods are used for automatic inspection of mill rolls?,
-q060r,q060,Why is the pinch roll moved up slightly in the hot-strip cooling device?,
-q063r,q063,Which compounds were found to prevent localized attack such as pitting during pickling?,
-q066r,q066,How do conventional immersion nozzles cause alumina inclusions to be trapped in the slab?,
-q070r,q070,What is pitting corrosion and how is it first noticed?,
-q076r,q076,Which materials can be inspected with magnetic particle inspection?,
-q083r,q083,How often must energy-control procedures be inspected?,
-q086r,q086,How does secondary scale form and how do descaling and interstand cooling reduce it?,
-q087r,q087,"Which non-destructive methods are used to inspect work rolls, and what do they detect?",
-q089r,q089,What causes pits on steel and what pickling chemistry helps prevent them?,
-q091r,q091,Scratches can come from pinch rolls. What causes them and what equipment-side fix exists?,
+q001r,q001,What causes rolled-in scale on hot-rolled strip?,"why is oxide getting pressed back into the hot strip"
+q002r,q002,How can I tell which finishing stand is causing a periodic rolled-in scale defect?,"repeating scale marks keep showing up, how do i pin it to one stand"
+q004r,q004,Which maintenance should be done on the descaler after rolled-in scale is found?,"after scale gets mashed in, what work do we need to do on the high pressure wash"
+q007r,q007,What are the likely causes of scratches on hot strip?,"what usually leaves drag lines on hot coil"
+q010r,q010,What should maintenance check on the run-out table when scratches are reported?,"we keep getting scratch complaints, what should i check on the table rolls"
+q011r,q011,Where do inclusion defects originate?,"where do those tiny non-metallic specks in the steel start out"
+q016r,q016,What causes a pitted strip surface?,"what makes the surface look full of little craters"
+q017r,q017,"Pits are not visible before pickling but appear after. What is the likely cause?","coil looked fine off the mill but after the acid line its full of tiny holes, why"
+q022r,q022,What causes crazing on rolled strip?,"what causes that fine spiderweb cracking on the strip"
+q023r,q023,How can I check whether crazing comes from work roll fire cracks?,"how do i tell if the hairline mesh on the strip is coming from heat checks on the roll"
+q027r,q027,What are the causes of patches on the strip surface?,"what causes weird blotchy areas on the coil"
+q030r,q030,How are work rolls inspected after removal from the mill?,"once a roll comes out of the cage, how do we check it over"
+q036r,q036,When should repeated defect alerts be escalated to maintenance?,"at what point do back to back flaw warnings become a maintenence ticket"
+q040r,q040,Why do dirty camera windows reduce defect detection accuracy?,"why does grime on the vision glass mess up our flaw calls"
+q046r,q046,Which iron oxide layer is the most abrasive to work rolls?,"which kind of scale wears out the rolls fastest"
+q049r,q049,How does thick iron oxide affect work rolls during hot rolling?,"what happens to the rolls when a heavy crust goes through the mill"
+q050r,q050,Why does a transfer bar form a lot of secondary scale before finishing?,"why does the bar grow so much fresh rust between roughing and finishing"
+q054r,q054,What is fire cracking of mill rolls?,"what are those thermal checks people call fire cracks on rolls"
+q055r,q055,What is roll banding?,"what is that dark ring buildup you see around mill rolls"
+q057r,q057,Which methods are used for automatic inspection of mill rolls?,"what automated setups can scan a roll without a person eyeballing it"
+q060r,q060,Why is the pinch roll moved up slightly in the hot-strip cooling device?,"why lift the pinch roll a bit in the cooling section"
+q063r,q063,Which compounds were found to prevent localized attack such as pitting during pickling?,"what additives stop the acid bath from chewing tiny pockets into the steel"
+q066r,q066,How do conventional immersion nozzles cause alumina inclusions to be trapped in the slab?,"how does a standard submerged pour tube end up locking aluminum junk inside the cast slab"
+q070r,q070,What is pitting corrosion and how is it first noticed?,"what is localized hole rusting and what do you spot first"
+q076r,q076,Which materials can be inspected with magnetic particle inspection?,"which metals can you actually run mag particle checks on"
+q083r,q083,How often must energy-control procedures be inspected?,"how often do we have to audit lockout tagout checks"
+q086r,q086,How does secondary scale form and how do descaling and interstand cooling reduce it?,"how does new oxide build up mid-line, and how do water blasts and cooling between stands cut it down"
+q087r,q087,"Which non-destructive methods are used to inspect work rolls, and what do they detect?","what nondestructive tests do we use on work rolls, and what flaws do they catch"
+q089r,q089,What causes pits on steel and what pickling chemistry helps prevent them?,"what creates pinholes in steel and what acid bath chemistry keeps them down"
+q091r,q091,"Scratches can come from pinch rolls. What causes them and what equipment-side fix exists?","pinch rolls are gouging the strip—what drives that and how do we mod the gear to stop it"
