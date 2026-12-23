@@ -5,12 +5,13 @@ documentation.
 
 - **Defect detection:** YOLO trained on NEU-DET steel surface defects (6 classes)
 - **Anomaly detection:** PatchCore on MVTec AD, trained only on defect-free images
-- **Maintenance assistant:** hybrid retrieval (BM25 + bge-m3 + reranker) over technical
-  manuals. It turns a detection into a report that cites its sources.
+- **Maintenance assistant:** hybrid retrieval on Qdrant (BM25 + bge-m3, then a reranker)
+  over maintenance documents, with Qwen2.5-7B answering and writing reports that cite their
+  sources.
 - **Serving:** FastAPI + Docker. The detector also runs in the browser:
   **[live demo](https://huggingface.co/spaces/Kaushalb11/lineguard)**
 
-## Results so far
+## Results
 
 Four detection runs on NEU-DET, compared on accuracy, robustness and speed. The chosen
 config (320 px) is averaged over 3 seeds; the others have one seed each.
@@ -32,6 +33,22 @@ PatchCore on all 15 MVTec AD categories, trained only on defect-free images:
 
 Details: [results/anomaly.md](results/anomaly.md)
 
+Maintenance assistant on 101 questions over 26 documents (805 chunks), 600-token chunks:
+
+| Retrieval | hit@5 | MRR@10 |
+|---|---|---|
+| BM25 (Qdrant sparse) | 0.967 | 0.790 |
+| Dense (bge-m3) | 0.890 | 0.747 |
+| Hybrid (Qdrant RRF) | 0.967 | 0.819 |
+| Hybrid + reranker | **0.978** | **0.875** |
+
+Qwen2.5-7B with the top 5 passages: 81% of answers correct as judged by the model itself
+(89% after a manual check of the ones it marked wrong). It refused all 10 unanswerable
+questions and 3 of the 91 answerable ones. The questions reuse the documents' wording, which
+flatters the retrieval scores.
+
+Details: [results/rag.md](results/rag.md)
+
 ## Training (GPU notebooks)
 
 Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per stage:
@@ -40,7 +57,7 @@ Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per st
 |---|---|
 | 01_detection_<run> ([a0](notebooks/01_detection_a0_yolov8s.ipynb), [a1](notebooks/01_detection_a1_yolo11s.ipynb), [a2](notebooks/01_detection_a2_imgsz320.ipynb), [a3](notebooks/01_detection_a3_no_mosaic.ipynb), [a2 seeds](notebooks/01_detection_a2_imgsz320_seeds.ipynb)) | NEU-DET split, YOLO training, evaluation, robustness test, ONNX export and latency (one executed notebook per run) |
 | [02_anomaly_b0_patchcore](notebooks/02_anomaly_b0_patchcore.ipynb) | PatchCore on all 15 MVTec AD categories |
-| [03_rag](notebooks/03_rag.ipynb) | Corpus indexing and RAG evaluation |
+| [03_rag_qwen7b](notebooks/03_rag_qwen7b.ipynb) | Corpus download, Qdrant indexing, retrieval ablation, answer and report generation |
 
 Each notebook clones this repo, installs it, and calls the package's commands. Datasets
 are attached as notebook inputs. Weights and results are written to the notebook output.

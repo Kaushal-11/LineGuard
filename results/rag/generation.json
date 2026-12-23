@@ -1,0 +1,12 @@
+{
+ "generator": "Qwen/Qwen2.5-7B-Instruct",
+ "judge": "Qwen/Qwen2.5-7B-Instruct",
+ "answerable": 91,
+ "unanswerable": 10,
+ "correct_rate": 0.8131868131868132,
+ "false_refusal_rate": 0.03296703296703297,
+ "refusal_rate_unanswerable": 1.0,
+ "cites_gold_rate": 0.7386363636363636,
+ "uncited_answer_rate": 0.0,
+ "invalid_citation_rate": 0.06930693069306931
+}
