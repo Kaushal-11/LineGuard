@@ -3,7 +3,7 @@
 Correctness is judged by the same LLM against the reference answer, so treat it as a rough
 signal and check a sample of answers/answers.jsonl by hand.
 
-    python -m lineguard.rag.eval_generation
+    python -m lineguard.rag.eval_generation          # original + rephrased questions
 """
 
 from __future__ import annotations
@@ -30,10 +30,31 @@ EXAMPLE_DETECTIONS = [
 ]
 
 
+def rate(xs) -> float | None:
+    xs = list(xs)
+    return sum(xs) / len(xs) if xs else None
+
+
+def summarize(rows: list[dict]) -> dict:
+    ans = [r for r in rows if r["type"] != "unanswerable"]
+    una = [r for r in rows if r["type"] == "unanswerable"]
+    answered = [r for r in ans if not r["refused"]]
+    return {
+        "answerable": len(ans),
+        "unanswerable": len(una),
+        "correct_rate": rate(r["correct"] for r in ans),
+        "false_refusal_rate": rate(r["refused"] for r in ans),
+        "refusal_rate_unanswerable": rate(r["refused"] for r in una),
+        "cites_gold_rate": rate(r["cites_gold"] for r in answered),
+        "uncited_answer_rate": rate(not r["citations"] for r in answered),
+        "invalid_citation_rate": rate(bool(r["invalid_citations"]) for r in rows),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, default=CONFIGS_DIR / "rag.yaml")
-    ap.add_argument("--eval", type=Path, default=REPO_ROOT / "eval" / "rag_qa.jsonl")
+    ap.add_argument("--eval", type=Path, action="append", help="repeat for several files")
     ap.add_argument("overrides", nargs="*")
     args = ap.parse_args()
     cfg = load_config(args.config, args.overrides)
@@ -66,15 +87,26 @@ def main() -> None:
     if answers_path.exists():  # resume after a crash
         with answers_path.open(encoding="utf-8") as f:
             done = {r["id"]: r for r in map(json.loads, filter(str.strip, f))}
+    eval_files = args.eval or [
+        REPO_ROOT / "eval" / "rag_qa.jsonl",
+        REPO_ROOT / "eval" / "rag_qa_rephrased.csv",
+    ]
+    questions = []
+    for path in eval_files:
+        if path.exists():
+            name = "rephrased" if path.suffix == ".csv" else "original"
+            questions += [{**q, "set": name} for q in load_eval(path)]
     rows = []
     out = answers_path.open("a", encoding="utf-8")
-    for q in load_eval(args.eval):
+    for q in questions:
         if q["id"] in done:
             rows.append(done[q["id"]])
             continue
         chunks = retriever.search(q["question"], k=k)
         res = gen.answer(q["question"], chunks)
-        row = {"id": q["id"], "type": q["type"], "question": q["question"], **res}
+        row = {"id": q["id"], "set": q["set"], "type": q["type"], "question": q["question"], **res}
+        if "source_id" in q:
+            row["source_id"] = q["source_id"]
         row["retrieved"] = [c.chunk_id for c in chunks]
         if q["type"] != "unanswerable":
             cited = [c for c in chunks if c.chunk_id in res["citations"]]
@@ -92,20 +124,11 @@ def main() -> None:
         print(row["id"], "refused" if res["refused"] else row.get("correct"))
     out.close()
 
-    ans = [r for r in rows if r["type"] != "unanswerable"]
-    una = [r for r in rows if r["type"] == "unanswerable"]
-    answered = [r for r in ans if not r["refused"]]
     summary = {
         "generator": cfg["generation"]["model"],
         "judge": cfg["generation"]["model"],
-        "answerable": len(ans),
-        "unanswerable": len(una),
-        "correct_rate": sum(r["correct"] for r in ans) / len(ans),
-        "false_refusal_rate": sum(r["refused"] for r in ans) / len(ans),
-        "refusal_rate_unanswerable": sum(r["refused"] for r in una) / max(1, len(una)),
-        "cites_gold_rate": sum(r["cites_gold"] for r in answered) / max(1, len(answered)),
-        "uncited_answer_rate": sum(not r["citations"] for r in answered) / max(1, len(answered)),
-        "invalid_citation_rate": sum(bool(r["invalid_citations"]) for r in rows) / len(rows),
+        "sets": {name: summarize([r for r in rows if r["set"] == name]) for name in
+                 dict.fromkeys(r["set"] for r in rows)},
     }
     (out_dir / "generation.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
@@ -114,6 +137,10 @@ def main() -> None:
         generate_report(Detection(*d), retriever, gen, k=k) for d in EXAMPLE_DETECTIONS
     ]
     (out_dir / "reports.json").write_text(json.dumps(reports, indent=1, ensure_ascii=False))
+    summary["reports_accepted"] = sum(r["accepted"] for r in reports)
+    summary["reports"] = len(reports)
+    (out_dir / "generation.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary, indent=1))
 
 
 if __name__ == "__main__":

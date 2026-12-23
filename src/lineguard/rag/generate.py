@@ -6,27 +6,32 @@ import json
 import re
 
 from lineguard.rag.ingest import Chunk
-from lineguard.rag.report import validate_citations
 
 NOT_FOUND = "NOT_FOUND"
 
 ANSWER_SYSTEM = f"""You are a maintenance assistant for a hot strip steel mill.
-Answer the question using only the context passages. Cite the passage id in square
-brackets after each statement, e.g. [us5235840#0003]. Be concise.
-If the context does not contain the answer, reply with exactly: {NOT_FOUND}"""
+Answer the question using only the numbered context passages. After each statement, cite
+the passage number in square brackets, e.g. [2] or [1][3]. Be concise.
+If the passages answer only part of the question, answer that part and say what is missing.
+If they do not answer it at all, reply with only {NOT_FOUND} and nothing else."""
 
 REPORT_SYSTEM = """You are a maintenance assistant for a hot strip steel mill.
-Write a maintenance report for the detected defect using only the context passages.
+Write a maintenance report for the detected defect using only the numbered context passages.
 Reply with a JSON object with these keys:
   "defect": string,
   "probable_causes": list of strings,
   "maintenance_steps": list of strings,
-  "safety_notes": list of strings,
-  "citations": list of passage ids used
-End every list item with the passage id it comes from in square brackets.
-Leave a list empty if the context says nothing about it."""
+  "safety_notes": list of strings
+End every list item with the number of the passage it comes from in square brackets,
+e.g. "Check the descaler pressure [2]". Leave a list empty if the passages say nothing about it."""
 
-CITATION = re.compile(r"\[([A-Za-z0-9_]+#\d{4})\]")
+REPORT_REMINDER = """Your last report had list items without a passage number. Write it again:
+every list item must end with the passage number it comes from, e.g. [1]."""
+
+REPORT_LISTS = ("probable_causes", "maintenance_steps", "safety_notes")
+
+CITATION = re.compile(r"\[([A-Za-z0-9_]+#\d{4})\]")  # [doc#0003], kept for old outputs
+NUMBERED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")  # [2] or [1, 3]
 
 
 CHUNK_TOKENS = 900
@@ -46,12 +51,46 @@ def format_context(chunks: list[Chunk], tokenizer=None, max_tokens: int = CHUNK_
             ids = tokenizer(text, add_special_tokens=False).input_ids
             if len(ids) > max_tokens:
                 text = tokenizer.decode(ids[:max_tokens]) + " [...]"
-        parts.append(f"[{c.chunk_id}] {c.title} (pages {c.page_start}-{c.page_end})\n{text}")
+        n = len(parts) + 1
+        parts.append(f"[{n}] {c.title} (pages {c.page_start}-{c.page_end})\n{text}")
     return "\n\n".join(parts)
 
 
 def extract_citations(text: str) -> list[str]:
     return list(dict.fromkeys(CITATION.findall(text)))
+
+
+def resolve_citations(text: str, chunk_ids: list[str]) -> tuple[str, list[str], list[str]]:
+    """Map passage numbers back to chunk ids.
+
+    Returns the text with [n] replaced by [chunk_id], the cited chunk ids, and the citations
+    that point to no retrieved passage (a number out of range, or an unknown chunk id).
+    """
+    cited, invalid = [], []
+
+    def sub(m: re.Match) -> str:
+        out = []
+        for num in re.split(r"\s*,\s*", m.group(1)):
+            i = int(num)
+            if 1 <= i <= len(chunk_ids):
+                cited.append(chunk_ids[i - 1])
+                out.append(f"[{chunk_ids[i - 1]}]")
+            else:
+                invalid.append(f"[{i}]")
+                out.append(f"[{i}?]")
+        return "".join(out)
+
+    resolved = NUMBERED.sub(sub, text)
+    for cid in CITATION.findall(text):  # the model copied a chunk id instead of a number
+        (cited if cid in chunk_ids else invalid).append(cid)
+    return resolved, list(dict.fromkeys(cited)), list(dict.fromkeys(invalid))
+
+
+def is_refusal(text: str) -> bool:
+    """A refusal is a reply that is NOT_FOUND and nothing else (citations and punctuation aside)."""
+    upper = text.upper()
+    rest = CITATION.sub("", NUMBERED.sub("", upper)).replace(NOT_FOUND, "")
+    return NOT_FOUND in upper and not re.search(r"[A-Z0-9]", rest)
 
 
 def gpu_memory_budget(headroom_gib: float = 3.5) -> dict | None:
@@ -111,12 +150,13 @@ class Generator:
             torch.cuda.empty_cache()
             chunks = chunks[:3]
             text = self._answer(question, chunks)
-        cited = extract_citations(text)
+        resolved, cited, invalid = resolve_citations(text, [c.chunk_id for c in chunks])
         return {
-            "answer": text,
-            "refused": NOT_FOUND in text,
+            "answer": resolved,
+            "raw_answer": text,
+            "refused": is_refusal(text),
             "citations": cited,
-            "invalid_citations": validate_citations(cited, [c.chunk_id for c in chunks]),
+            "invalid_citations": invalid,
         }
 
     def _answer(self, question: str, chunks: list[Chunk]) -> str:
@@ -124,15 +164,44 @@ class Generator:
         return self.chat(ANSWER_SYSTEM, user)
 
     def report(self, query: str, chunks: list[Chunk]) -> dict:
-        context = format_context(chunks, self.tokenizer)
-        text = self.chat(REPORT_SYSTEM, f"Context:\n{context}\n\nDetection: {query}")
+        """Write a report; retry once if it is unreadable or items lack citations, then reject."""
+        user = f"Context:\n{format_context(chunks, self.tokenizer)}\n\nDetection: {query}"
+        report = self._report(self.chat(REPORT_SYSTEM, user), chunks)
+        if not report["parsed"] or report["uncited_items"]:
+            report = self._report(self.chat(REPORT_SYSTEM, f"{user}\n\n{REPORT_REMINDER}"), chunks)
+            report["retried"] = True
+        report["accepted"] = report["parsed"] and not report["uncited_items"]
+        if not report["accepted"]:
+            report["rejected_reason"] = (
+                "could not parse the report"
+                if not report["parsed"]
+                else f"{report['uncited_items']} list items without a citation"
+            )
+        return report
+
+    def _report(self, text: str, chunks: list[Chunk]) -> dict:
         m = re.search(r"\{.*\}", text, re.S)
         try:
             report = json.loads(m.group(0)) if m else {}
         except json.JSONDecodeError:
             report = {}
-        cited = extract_citations(text)
-        report["citations"] = cited
-        report["invalid_citations"] = validate_citations(cited, [c.chunk_id for c in chunks])
-        report["parsed"] = bool(m) and "defect" in report
+        if not isinstance(report, dict):
+            report = {}
+        report.pop("citations", None)
+        ids = [c.chunk_id for c in chunks]
+        cited, invalid, uncited = [], [], 0
+        for key in REPORT_LISTS:
+            items = report.get(key) if isinstance(report.get(key), list) else []
+            resolved_items = []
+            for item in items:
+                resolved, c, bad = resolve_citations(str(item), ids)
+                resolved_items.append(resolved)
+                cited += c
+                invalid += bad
+                uncited += not c
+            report[key] = resolved_items
+        report["citations"] = list(dict.fromkeys(cited))
+        report["invalid_citations"] = list(dict.fromkeys(invalid))
+        report["uncited_items"] = uncited
+        report["parsed"] = "defect" in report
         return report

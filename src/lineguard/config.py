@@ -15,5 +15,9 @@ def load_config(path: str | Path, overrides: list[str] | None = None) -> dict[st
         key, sep, raw = item.partition("=")
         if not sep:
             raise ValueError(f"Override must look like key=value, got {item!r}")
-        cfg[key.strip()] = yaml.safe_load(raw)
+        *parents, leaf = key.strip().split(".")  # generation.model=... sets a nested key
+        node = cfg
+        for name in parents:
+            node = node.setdefault(name, {})
+        node[leaf] = yaml.safe_load(raw)
     return cfg

@@ -13,6 +13,7 @@ import csv
 import html
 import re
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -22,10 +23,23 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; lineguard-corpus)"}
 SECTION_CHARS = 2500
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, attempts: int = 6) -> bytes:
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+    for i in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            # Google Patents answers 429/503 when requests come too fast
+            if e.code not in (429, 500, 502, 503) or i == attempts - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if i == attempts - 1:
+                raise
+        wait = 15 * 2**i
+        print(f"  retry in {wait}s: {url}")
+        time.sleep(wait)
+    raise RuntimeError("unreachable")
 
 
 def patent_text(page: str) -> str:
@@ -80,7 +94,7 @@ def main() -> None:
             # form feed = section break, read as a page by the ingester
             dst.write_text("\f".join(sections), encoding="utf-8")
         print(f"{doc_id}: {dst.stat().st_size // 1024} KB")
-        time.sleep(1)
+        time.sleep(3)
 
 
 if __name__ == "__main__":

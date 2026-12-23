@@ -44,6 +44,85 @@ def test_extract_citations_dedupes_and_ignores_junk():
     assert extract_citations(text) == ["us5235840#0003", "sop_scratches#0000"]
 
 
+def test_resolve_citations_maps_numbers_and_flags_bad_ones():
+    from lineguard.rag.generate import resolve_citations
+
+    ids = ["a#0000", "b#0002", "c#0001"]
+    text, cited, invalid = resolve_citations("Low pressure [2]. Nozzles [1, 3]. Pumps [7].", ids)
+    assert text == "Low pressure [b#0002]. Nozzles [a#0000][c#0001]. Pumps [7?]."
+    assert cited == ["b#0002", "a#0000", "c#0001"]
+    assert invalid == ["[7]"]
+    # a copied chunk id is accepted only if it was retrieved
+    _, cited, invalid = resolve_citations("x [c#0001] y [sop_x#0003]", ids)
+    assert cited == ["c#0001"] and invalid == ["sop_x#0003"]
+
+
+def test_refusal_must_be_the_whole_reply():
+    from lineguard.rag.generate import is_refusal
+
+    assert is_refusal("NOT_FOUND")
+    assert is_refusal("NOT_FOUND. [2]")
+    assert is_refusal("Not_found")
+    assert not is_refusal("Replace it below 80% intensity [1]. NOT_FOUND [3]")
+    assert not is_refusal("Replace it below 80% intensity [1].")
+
+
+class _ScriptedGenerator:
+    """Generator.report with chat() replaced by canned replies."""
+
+    def __init__(self, replies):
+        from lineguard.rag.generate import Generator
+
+        self.replies = list(replies)
+        self.tokenizer = None
+        self.report = Generator.report.__get__(self)
+        self._report = Generator._report.__get__(self)
+
+    def chat(self, system, user):
+        return self.replies.pop(0)
+
+
+def test_report_retries_then_rejects_uncited_items():
+    chunks = [_chunk(0, "a"), _chunk(1, "b")]
+    good = '{"defect": "scale", "probable_causes": ["low pressure [2]"], "maintenance_steps": []}'
+    bad = '{"defect": "scale", "probable_causes": ["low pressure"], "maintenance_steps": ["x [1]"]}'
+
+    rep = _ScriptedGenerator([good]).report("q", chunks)
+    assert rep["accepted"] and rep["probable_causes"] == ["low pressure [d1#0000]"]
+    assert rep["citations"] == ["d1#0000"] and "retried" not in rep
+
+    rep = _ScriptedGenerator([bad, good]).report("q", chunks)
+    assert rep["accepted"] and rep["retried"]
+
+    rep = _ScriptedGenerator([bad, bad]).report("q", chunks)
+    assert not rep["accepted"] and rep["rejected_reason"] == "1 list items without a citation"
+
+    rep = _ScriptedGenerator(["no json here", good]).report("q", chunks)
+    assert rep["accepted"] and rep["retried"]
+
+    rep = _ScriptedGenerator(["no json here", "still none"]).report("q", chunks)
+    assert not rep["accepted"] and rep["rejected_reason"] == "could not parse the report"
+
+
+def test_rephrased_csv_inherits_gold_from_source(tmp_path):
+    import json
+
+    from lineguard.rag.evaluate import load_eval
+
+    src = tmp_path / "rag_qa.jsonl"
+    src.write_text(json.dumps({"id": "q1", "question": "orig", "answer": "A", "type": "factual",
+                               "gold": [{"doc_id": "d", "page_start": 1, "page_end": 1}]}) + "\n")
+    csv_path = tmp_path / "rag_qa_rephrased.csv"
+    csv_path.write_text(
+        "id,source_id,original_question,rephrased_question\nq1r,q1,orig,my words\nq2r,q1,orig,\n",
+        encoding="utf-8",
+    )
+    qs = load_eval(csv_path)
+    assert len(qs) == 1
+    assert qs[0]["id"] == "q1r" and qs[0]["question"] == "my words"
+    assert qs[0]["gold"][0]["doc_id"] == "d" and qs[0]["source_id"] == "q1"
+
+
 class FakeRetriever:
     def search(self, query, k=5):
         from lineguard.rag.ingest import Chunk
@@ -143,4 +222,4 @@ def test_format_context_drops_dot_leaders_and_caps_tokens():
     chunk = _chunk(0, " ".join(f"w{i}" for i in range(50)))
     ctx = format_context([chunk], WordTokenizer(), max_tokens=10)
     assert ctx.endswith("w9 [...]") and "w10" not in ctx
-    assert ctx.startswith("[d0#0000] Doc 0 (pages 1-1)")
+    assert ctx.startswith("[1] Doc 0 (pages 1-1)")
