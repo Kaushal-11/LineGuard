@@ -11,5 +11,4 @@ retrieval:
 generation:
   model: Qwen/Qwen2.5-7B-Instruct
   max_new_tokens: 800
-  rewrite_query: true
   temperature: 0.1

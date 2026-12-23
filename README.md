@@ -62,6 +62,7 @@ Training runs in Kaggle notebooks on a free T4 GPU. There is one notebook per st
 | [02_anomaly_b0_patchcore](notebooks/02_anomaly_b0_patchcore.ipynb) | PatchCore on all 15 MVTec AD categories |
 | [03_rag_qwen7b](notebooks/03_rag_qwen7b.ipynb) | Corpus download, Qdrant indexing, retrieval ablation, answer and report generation |
 | [03_rag_v2_citations_rephrased](notebooks/03_rag_v2_citations_rephrased.ipynb) | Numbered citations, strict refusals, rephrased question set |
+| [03_rag_v3_query_rewrite](notebooks/03_rag_v3_query_rewrite.ipynb) | Query rewriting and a looser refusal rule (tried, not kept) |
 
 Each notebook clones this repo, installs it, and calls the package's commands. Datasets
 are attached as notebook inputs. Weights and results are written to the notebook output.

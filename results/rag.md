@@ -11,7 +11,8 @@ then answers or writes a maintenance report, citing the passages it used.
 - Eval set: 101 questions ([eval/rag_qa.jsonl](../eval/rag_qa.jsonl)), 91 answerable
   (64 factual, 20 procedural, 7 multi-section) and 10 the corpus cannot answer
 - Two T4 GPUs on Kaggle. Notebooks: [03_rag_qwen7b](../notebooks/03_rag_qwen7b.ipynb) (run 1),
-  [03_rag_v2_citations_rephrased](../notebooks/03_rag_v2_citations_rephrased.ipynb) (run 2)
+  [03_rag_v2_citations_rephrased](../notebooks/03_rag_v2_citations_rephrased.ipynb) (run 2),
+  [03_rag_v3_query_rewrite](../notebooks/03_rag_v3_query_rewrite.ipynb) (run 3)
 
 ## Corpus
 
@@ -168,11 +169,28 @@ mainly for BM25. Hybrid here is no better than dense alone: the BM25 half adds n
   cover the question. By my reading 12 of 30 answers are correct (40%); the judge missed
   q017r and q023r.
 
-Next: rewrite the question into the documents' terms before retrieval, and loosen the refusal
-instruction so the model answers when a passage covers the question in other words.
+Run 3 tries to fix this.
 
 Run 2 took 45 min on two T4s: 8 min for the four retrieval modes on the rephrased set,
 36 min for 131 answers, 121 judge calls and 3 reports.
+
+## Run 3: query rewriting (tried, not kept)
+
+Qwen first rewrote each question in the documents' technical terms; retrieval used the
+question plus the rewrite, and the answer prompt was told to treat shop-floor words as the
+documents' terms. Code: commit d3e0688, results in [rag/v3](rag/v3/).
+
+| | Run 2, original 101 | Run 3, original 101 | Run 2, rephrased 30 | Run 3, rephrased 30 |
+|---|---|---|---|---|
+| Gold passage in top 5 | 0.978 | 0.956 | 0.867 | **0.667** |
+| Correct (LLM judge) | 79.1% | 72.5% | 33.3% | 43.3% |
+| Answerable questions refused | 8.8% | 12.1% | 43.3% | 36.7% |
+
+Qwen does not know the plant vocabulary either ("drag lines" became "streaking defects",
+"blotchy areas" became "mottling"), so the rewrites pulled in wrong passages: 8 rephrased
+questions lost their gold passage from the top 5 and 2 gained it. Refusals on the original
+set went up. Run 2's setup stays. Mapping plant words to document terms needs a glossary,
+not a general 7B rewrite.
 
 ## Speed
 

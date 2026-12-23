@@ -12,15 +12,8 @@ NOT_FOUND = "NOT_FOUND"
 ANSWER_SYSTEM = f"""You are a maintenance assistant for a hot strip steel mill.
 Answer the question using only the numbered context passages. After each statement, cite
 the passage number in square brackets, e.g. [2] or [1][3]. Be concise.
-People on the line describe defects, equipment and processes in their own words. Treat
-those words as the passages' terms for the same thing.
 If the passages answer only part of the question, answer that part and say what is missing.
-Reply with only {NOT_FOUND} and nothing else only if no passage is about the question's topic."""
-
-REWRITE_SYSTEM = """You turn questions from steel mill workers into search queries.
-Rewrite the question in the technical terms used in hot rolling and maintenance documents
-(defect names, equipment, processes). Keep its meaning and do not answer it.
-Reply with the rewritten question only, on one line."""
+If they do not answer it at all, reply with only {NOT_FOUND} and nothing else."""
 
 REPORT_SYSTEM = """You are a maintenance assistant for a hot strip steel mill.
 Write a maintenance report for the detected defect using only the numbered context passages.
@@ -100,23 +93,6 @@ def is_refusal(text: str) -> bool:
     return NOT_FOUND in upper and not re.search(r"[A-Z0-9]", rest)
 
 
-def clean_rewrite(text: str, question: str) -> str:
-    """First line of the model's rewrite, without a label or quotes; the question if unusable."""
-    line = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
-    line = re.sub(r"^(rewritten( question)?|query|search query)\s*:\s*", "", line, flags=re.I)
-    line = line.strip().strip('"\'').strip()
-    if not line or len(line) > 4 * max(len(question), 50):
-        return question
-    return line
-
-
-def search_query(question: str, rewritten: str | None) -> str:
-    """Retrieve on both wordings, so a bad rewrite cannot lose the original words."""
-    if not rewritten or rewritten == question:
-        return question
-    return f"{question}\n{rewritten}"
-
-
 def gpu_memory_budget(headroom_gib: float = 3.5) -> dict | None:
     """Per-GPU weight budget that keeps room for activations on every card.
 
@@ -148,7 +124,7 @@ class Generator:
         )
         self.max_new_tokens = max_new_tokens
 
-    def chat(self, system: str, user: str, max_new_tokens: int | None = None) -> str:
+    def chat(self, system: str, user: str) -> str:
         import torch
 
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -159,24 +135,21 @@ class Generator:
         with torch.no_grad():
             out = self.model.generate(
                 ids,
-                max_new_tokens=max_new_tokens or self.max_new_tokens,
+                max_new_tokens=self.max_new_tokens,
                 do_sample=False,
                 pad_token_id=self.tokenizer.eos_token_id,
             )
         return self.tokenizer.decode(out[0, ids.shape[1] :], skip_special_tokens=True).strip()
 
-    def rewrite(self, question: str) -> str:
-        return clean_rewrite(self.chat(REWRITE_SYSTEM, question, max_new_tokens=64), question)
-
-    def answer(self, question: str, chunks: list[Chunk], rewritten: str | None = None) -> dict:
+    def answer(self, question: str, chunks: list[Chunk]) -> dict:
         import torch
 
         try:
-            text = self._answer(question, chunks, rewritten)
+            text = self._answer(question, chunks)
         except torch.OutOfMemoryError:  # rare very long prompt: retry with the top 3 passages
             torch.cuda.empty_cache()
             chunks = chunks[:3]
-            text = self._answer(question, chunks, rewritten)
+            text = self._answer(question, chunks)
         resolved, cited, invalid = resolve_citations(text, [c.chunk_id for c in chunks])
         return {
             "answer": resolved,
@@ -186,10 +159,8 @@ class Generator:
             "invalid_citations": invalid,
         }
 
-    def _answer(self, question: str, chunks: list[Chunk], rewritten: str | None = None) -> str:
+    def _answer(self, question: str, chunks: list[Chunk]) -> str:
         user = f"Context:\n{format_context(chunks, self.tokenizer)}\n\nQuestion: {question}"
-        if rewritten and rewritten != question:
-            user += f"\nIn technical terms: {rewritten}"
         return self.chat(ANSWER_SYSTEM, user)
 
     def report(self, query: str, chunks: list[Chunk]) -> dict:

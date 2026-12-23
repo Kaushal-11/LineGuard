@@ -223,36 +223,3 @@ def test_format_context_drops_dot_leaders_and_caps_tokens():
     ctx = format_context([chunk], WordTokenizer(), max_tokens=10)
     assert ctx.endswith("w9 [...]") and "w10" not in ctx
     assert ctx.startswith("[1] Doc 0 (pages 1-1)")
-
-
-def test_clean_rewrite_and_search_query():
-    from lineguard.rag.generate import clean_rewrite, search_query
-
-    q = "what leaves drag lines on hot coil"
-    assert clean_rewrite('Rewritten question: "Causes of scratches on hot strip"\nmore', q) == (
-        "Causes of scratches on hot strip"
-    )
-    assert clean_rewrite("   \n", q) == q
-    assert clean_rewrite("x" * 1000, q) == q
-    assert search_query(q, None) == q
-    assert search_query(q, q) == q
-    assert search_query(q, "scratches on hot strip") == f"{q}\nscratches on hot strip"
-
-
-def test_answer_prompt_carries_the_rewrite():
-    from lineguard.rag.generate import Generator
-
-    class Chat:
-        tokenizer = None
-
-        def chat(self, system, user, max_new_tokens=None):
-            self.user = user
-            return "Scratches come from seized table rolls [1]."
-
-    g = Chat()
-    g._answer = Generator._answer.__get__(g)
-    res = Generator.answer.__get__(g)("drag lines?", [_chunk(0, "a")], "scratches on strip")
-    assert "In technical terms: scratches on strip" in g.user
-    assert res["citations"] == ["d0#0000"] and not res["refused"]
-    Generator.answer.__get__(g)("drag lines?", [_chunk(0, "a")], None)
-    assert "In technical terms" not in g.user
