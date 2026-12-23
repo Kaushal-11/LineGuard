@@ -8,8 +8,19 @@ documentation.
 - **Maintenance assistant:** hybrid retrieval on Qdrant (BM25 + bge-m3, then a reranker)
   over maintenance documents, with Qwen2.5-7B answering and writing reports that cite their
   sources.
-- **Serving:** FastAPI + Docker. The detector also runs in the browser:
-  **[live demo](https://huggingface.co/spaces/Kaushalb11/lineguard)**
+- **Serving:** FastAPI + Docker. The YOLO detector and the PatchCore model also run in the
+  browser: **[live demo](https://huggingface.co/spaces/Kaushalb11/lineguard)**
+
+```mermaid
+flowchart LR
+    img[Camera image] --> det[YOLO11s detector<br/>known defect classes]
+    img --> ano[PatchCore<br/>anything unusual]
+    det --> q[Detection to query<br/>class, position, size]
+    q --> ret[Qdrant hybrid search<br/>BM25 + bge-m3, reranker]
+    docs[(Maintenance documents<br/>26 docs, 805 chunks)] --> ret
+    ret --> llm[Qwen2.5-7B]
+    llm --> rep[Maintenance report<br/>causes, steps, safety, citations]
+```
 
 ## Results
 
@@ -97,7 +108,13 @@ python scripts/benchmark_latency.py --onnx runs/detection/a0_yolov8s/weights/bes
 # anomaly detection
 python -m lineguard.anomaly.train --config configs/anomaly/patchcore.yaml
 python -m lineguard.anomaly.evaluate --name b0_patchcore
+python scripts/export_patchcore_onnx.py weights/patchcore_bottle.ckpt weights/patchcore_bottle.onnx
 
+# maintenance assistant (retrieval runs on CPU; generation needs a GPU with ~16 GB)
+python scripts/download_corpus.py
+python -m lineguard.rag.ingest
+python -m lineguard.rag.evaluate --chunk-sizes 300 600 1000
+python -m lineguard.rag.eval_generation
 ```
 
 ## API and demo
@@ -139,14 +156,33 @@ docker compose -f docker/docker-compose.yml up -d
 python -m lineguard.rag.index --qdrant http://localhost:6333
 ```
 
-The [live demo](https://huggingface.co/spaces/Kaushalb11/lineguard) runs the same model in
-the browser with ONNX Runtime Web (`deploy/space/`, deployed with `scripts/deploy_space.py`).
-The Gradio version runs locally:
+The [live demo](https://huggingface.co/spaces/Kaushalb11/lineguard) runs two models in the
+browser with ONNX Runtime Web (`deploy/space/`, deployed with `scripts/deploy_space.py`):
+
+- the same YOLO11s detector on NEU-DET steel images
+- PatchCore for MVTec AD bottles, exported to a single 116 MB ONNX file with fp16 weights
+  ([model](https://huggingface.co/Kaushalb11/lineguard-patchcore-bottle)). It gives the same
+  result as the PyTorch checkpoint on all 83 test images (image AUROC 1.000) and took 2-4 s
+  per image with the onnxruntime-web WebAssembly backend in Node.
+
+The Gradio version of the detector demo runs locally:
 
 ```bash
 pip install -e ".[demo]"
 python app/demo.py
 ```
+
+## Limitations
+
+- NEU-DET and MVTec AD are lab datasets with controlled lighting. A real line would need
+  its own images and thresholds.
+- The PatchCore demo covers one MVTec category (bottle); the other 14 were evaluated but
+  their checkpoints are not published.
+- The RAG questions were written from the documents, and half of the answers come from SOPs
+  written for this project (marked synthetic). On questions in a line engineer's own words
+  the model refuses too often (see [results/rag.md](results/rag.md)).
+- The `/ask` endpoint returns 501: generation needs a GPU, and there is no free hosted LLM
+  in the deployment.
 
 ## Project structure
 
@@ -160,13 +196,20 @@ src/lineguard/
   api/          FastAPI service
 app/            Gradio demo and example images
 deploy/space/   browser demo (static Hugging Face Space)
-notebooks/      GPU notebooks
-scripts/        dataset and corpus download, latency benchmark, Space deploy
+docker/         API image and Docker Compose with Qdrant
+corpus/         manifest of the RAG documents and the synthetic SOPs
+eval/           RAG question sets
+notebooks/      GPU notebooks (executed, one per run)
+results/        metrics and write-ups for every run
+scripts/        dataset and corpus download, latency benchmark, PatchCore export, Space deploy
 tests/
 ```
 
 ## Data
 
 See [DATA_CARD.md](DATA_CARD.md). Datasets are not included in the repo, apart from six
-NEU-DET test images in `app/examples/`. Trained weights are on
-[Hugging Face](https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo).
+NEU-DET test images in `app/examples/` and six MVTec AD bottle test images in
+`deploy/space/examples/`. Trained weights are on Hugging Face:
+[YOLO detectors](https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo) and
+[PatchCore bottle](https://huggingface.co/Kaushalb11/lineguard-patchcore-bottle)
+(CC BY-NC-SA 4.0, like MVTec AD).

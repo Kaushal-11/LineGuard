@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LineGuard: steel surface defect detection</title>
+<title>LineGuard: visual inspection in the browser</title>
 <style>
   :root { --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --accent: #0066cc; }
   * { box-sizing: border-box; }
@@ -31,18 +31,32 @@
   ul.queries { padding-left: 18px; }
   ul.queries li { margin-bottom: 6px; }
   h2 { font-size: 17px; margin: 20px 0 8px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 20px; }
+  .tabs button { font: inherit; padding: 8px 14px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; cursor: pointer; color: var(--muted); margin-bottom: -1px; }
+  .tabs button[aria-selected=true] { color: var(--fg); border-color: var(--line); background: #fff; }
+  .verdict { font-size: 22px; font-weight: 600; margin: 4px 0 12px; }
+  .verdict.bad { color: #c62828; } .verdict.good { color: #2e7d32; }
+  .note { color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
   <h1>LineGuard</h1>
   <p class="sub">
-    Steel surface defect detection: YOLO11s trained on NEU-DET (6 classes). The model runs in
-    your browser with ONNX Runtime Web; no image leaves your device.
-    <a href="https://github.com/Kaushal-11/LineGuard">Code</a> ·
-    <a href="https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo">Model</a>
+    Visual inspection for manufacturing. Both models run in your browser with ONNX Runtime Web;
+    no image leaves your device. <a href="https://github.com/Kaushal-11/LineGuard">Code</a>
   </p>
 
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabDetect" aria-selected="true" aria-controls="detect">Defect detection (YOLO11s)</button>
+    <button role="tab" id="tabAnomaly" aria-selected="false" aria-controls="anomaly">Anomaly detection (PatchCore)</button>
+  </div>
+
+  <section id="detect" role="tabpanel" aria-labelledby="tabDetect">
+  <p class="sub">
+    YOLO11s trained on NEU-DET steel surfaces, 6 defect classes.
+    <a href="https://huggingface.co/Kaushalb11/lineguard-neu-det-yolo">Model</a>
+  </p>
   <div class="grid">
     <div>
       <canvas id="view" width="600" height="600" aria-label="Input image with detections"></canvas>
@@ -67,6 +81,42 @@
       <ul class="queries" id="queries"></ul>
     </div>
   </div>
+  </section>
+
+  <section id="anomaly" role="tabpanel" aria-labelledby="tabAnomaly" hidden>
+  <p class="sub">
+    PatchCore trained only on defect-free bottles from MVTec AD. It flags anything that looks
+    unlike those images, without ever seeing a defect. Image AUROC 1.000 on the 83 test images.
+    <a href="https://huggingface.co/Kaushalb11/lineguard-patchcore-bottle">Model</a>
+  </p>
+  <div class="grid">
+    <div>
+      <canvas id="aView" width="512" height="512" aria-label="Input image with anomaly heatmap"></canvas>
+      <div class="controls">
+        <label class="file">Upload image<input id="aFile" type="file" accept="image/*"></label>
+        <label><input id="aOverlay" type="checkbox" checked> Show heatmap</label>
+      </div>
+      <div>Examples (MVTec AD bottle test images):</div>
+      <div class="examples" id="aExamples"></div>
+    </div>
+    <div>
+      <p id="aStatus">The model (116 MB) downloads when you open this tab.</p>
+      <div class="verdict" id="aVerdict"></div>
+      <table>
+        <tbody>
+          <tr><th>Anomaly score</th><td id="aScore">-</td></tr>
+          <tr><th>Threshold</th><td>0.50</td></tr>
+          <tr><th>Flagged area</th><td id="aArea">-</td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        The model only knows bottles seen from above, like the examples. Other images will
+        look anomalous to it. Scores are normalized so that 0.5 is the threshold chosen on the
+        test set. Images: MVTec AD, CC BY-NC-SA 4.0.
+      </p>
+    </div>
+  </div>
+  </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.js"></script>
@@ -162,6 +212,92 @@ $("conf").oninput = () => { $("confVal").textContent = $("conf").value; render()
 loadModel()
   .then(async () => inspect(await (await fetch(`examples/${EXAMPLES[5]}.jpg`)).blob()))
   .catch((err) => { $("status").textContent = `Could not load the model: ${err.message}`; });
+
+for (const [btn, panel] of [["tabDetect", "detect"], ["tabAnomaly", "anomaly"]]) {
+  $(btn).onclick = () => {
+    for (const [b, p] of [["tabDetect", "detect"], ["tabAnomaly", "anomaly"]]) {
+      $(b).setAttribute("aria-selected", String(b === btn));
+      $(p).hidden = p !== panel;
+    }
+    if (panel === "anomaly") startAnomaly();
+  };
+}
+</script>
+
+<script type="module">
+import { ANOMALY_SIZE, ANOMALY_THRESHOLD, toCHW, heatmapRGBA, maskArea } from "./anomaly.js";
+
+const MODEL_URL =
+  "https://huggingface.co/Kaushalb11/lineguard-patchcore-bottle/resolve/main/patchcore_bottle.onnx";
+const EXAMPLES = [
+  "bottle_good_1", "bottle_good_2", "bottle_broken_large",
+  "bottle_broken_small", "bottle_contamination_1", "bottle_contamination_2",
+];
+const $ = (id) => document.getElementById(id);
+const view = $("aView"), ctx = view.getContext("2d");
+let session = null, loading = null, current = null;  // current: { bitmap, overlay }
+
+async function inspect(blob) {
+  if (!session) return;
+  const bitmap = await createImageBitmap(blob);
+  const off = new OffscreenCanvas(ANOMALY_SIZE, ANOMALY_SIZE);
+  const octx = off.getContext("2d");
+  octx.imageSmoothingQuality = "high";
+  octx.drawImage(bitmap, 0, 0, ANOMALY_SIZE, ANOMALY_SIZE);  // stretched, as in training
+  const rgba = octx.getImageData(0, 0, ANOMALY_SIZE, ANOMALY_SIZE).data;
+
+  $("aStatus").textContent = "Running…";
+  const t0 = performance.now();
+  const input = new ort.Tensor("float32", toCHW(rgba), [1, 3, ANOMALY_SIZE, ANOMALY_SIZE]);
+  const out = await session.run({ input });
+  const ms = performance.now() - t0;
+
+  const heat = new OffscreenCanvas(ANOMALY_SIZE, ANOMALY_SIZE);
+  heat.getContext("2d").putImageData(
+    new ImageData(heatmapRGBA(out.anomaly_map.data), ANOMALY_SIZE, ANOMALY_SIZE), 0, 0);
+  current = { bitmap, overlay: heat };
+  render();
+
+  const score = out.pred_score.data[0];
+  const bad = score > ANOMALY_THRESHOLD;
+  $("aVerdict").textContent = bad ? "Anomalous" : "Normal";
+  $("aVerdict").className = `verdict ${bad ? "bad" : "good"}`;
+  $("aScore").textContent = score.toFixed(3);
+  $("aArea").textContent = `${(maskArea(out.pred_mask.data) * 100).toFixed(1)}% of the image`;
+  $("aStatus").textContent = `Inference ${(ms / 1000).toFixed(1)} s in your browser (${ANOMALY_SIZE} px input).`;
+}
+
+function render() {
+  if (!current) return;
+  ctx.clearRect(0, 0, view.width, view.height);
+  ctx.drawImage(current.bitmap, 0, 0, view.width, view.height);
+  if ($("aOverlay").checked) ctx.drawImage(current.overlay, 0, 0, view.width, view.height);
+}
+
+async function load() {
+  $("aStatus").textContent = "Downloading the model (116 MB)…";
+  const t0 = performance.now();
+  session = await ort.InferenceSession.create(MODEL_URL, { executionProviders: ["wasm"] });
+  $("aStatus").textContent = `Model loaded in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
+  await inspect(await (await fetch(`examples/${EXAMPLES[2]}.jpg`)).blob());
+}
+
+window.startAnomaly = () => {
+  loading ??= load().catch((err) => {
+    loading = null;
+    $("aStatus").textContent = `Could not load the model: ${err.message}`;
+  });
+};
+
+for (const name of EXAMPLES) {
+  const btn = document.createElement("button");
+  btn.title = name;
+  btn.innerHTML = `<img src="examples/${name}.jpg" alt="${name}">`;
+  btn.onclick = async () => inspect(await (await fetch(`examples/${name}.jpg`)).blob());
+  $("aExamples").appendChild(btn);
+}
+$("aFile").onchange = (e) => e.target.files[0] && inspect(e.target.files[0]);
+$("aOverlay").onchange = render;
 </script>
 </body>
 </html>

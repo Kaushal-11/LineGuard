@@ -12,6 +12,12 @@
   class with seed 42. The lists are in `data/splits/`.
 - MVTec AD uses its official split (train contains only good images).
 
+## Images in the repo
+
+- `app/examples/`: six NEU-DET test images, one per class.
+- `deploy/space/examples/`: six MVTec AD bottle test images (2 good, 4 defective), resized
+  to 256 px, shared under CC BY-NC-SA 4.0 with attribution to MVTec.
+
 ## Limitations
 
 - NEU-DET images have no physical scale, so defect sizes are relative to the image.

@@ -21,8 +21,10 @@ def main() -> None:
     api = HfApi()
     api.create_repo(args.space, repo_type="space", space_sdk="static", exist_ok=True)
     space = ROOT / "deploy/space"
-    files = {p: p.name for p in (space / "README.md", space / "index.html", space / "lineguard.js")}
-    files.update({p: f"examples/{p.name}" for p in (ROOT / "app/examples").glob("*.jpg")})
+    pages = ("README.md", "index.html", "lineguard.js", "anomaly.js")
+    files = {space / name: name for name in pages}
+    examples = [*(ROOT / "app/examples").glob("*.jpg"), *(space / "examples").glob("*.jpg")]
+    files.update({p: f"examples/{p.name}" for p in examples})
     for local, remote in files.items():
         api.upload_file(path_or_fileobj=local, path_in_repo=remote, repo_id=args.space,
                         repo_type="space", commit_message=f"Update {remote}")
