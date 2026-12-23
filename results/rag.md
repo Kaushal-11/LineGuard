@@ -10,7 +10,8 @@ then answers or writes a maintenance report, citing the passages it used.
 - Generator: Qwen2.5-7B-Instruct (fp16, greedy), top 5 passages as context
 - Eval set: 101 questions ([eval/rag_qa.jsonl](../eval/rag_qa.jsonl)), 91 answerable
   (64 factual, 20 procedural, 7 multi-section) and 10 the corpus cannot answer
-- Two T4 GPUs on Kaggle. Notebook: [03_rag_qwen7b](../notebooks/03_rag_qwen7b.ipynb)
+- Two T4 GPUs on Kaggle. Notebooks: [03_rag_qwen7b](../notebooks/03_rag_qwen7b.ipynb) (run 1),
+  [03_rag_v2_citations_rephrased](../notebooks/03_rag_v2_citations_rephrased.ipynb) (run 2)
 
 ## Corpus
 
@@ -54,8 +55,8 @@ Chunk size, same four modes (hit@5 / MRR@10):
 - hit@5 by answer source (hybrid + reranker, 600): 0.977 on real documents, 0.977 on SOPs.
 
 **Caveat.** I wrote the questions while reading the passages, so many reuse the documents'
-words. That favours BM25 and probably overstates all scores. Questions phrased the way an
-engineer on the line would ask them are the next thing to add.
+words. That favours BM25 and probably overstates all scores. Run 2 below tests 30 of them
+rewritten the way an engineer on the line would ask.
 
 ## Generation
 
@@ -115,9 +116,67 @@ All three parsed as JSON. Two of three left out the citations the prompt asks fo
 the main weakness of the report step. The citation fix above applies here too, and a report
 without citations should be rejected rather than shown.
 
+## Run 2: numbered citations and rephrased questions
+
+Changes after run 1, all in generation:
+
+- Passages are numbered [1]-[5] in the prompt and the model cites the numbers; the code maps
+  them back to chunk ids. A number outside 1-5 is kept as invalid.
+- A reply counts as a refusal only when it is NOT_FOUND and nothing else. The prompt also
+  tells the model to answer the covered part and say what is missing.
+- A report with an unparseable answer or uncited list items is retried once, then rejected.
+
+30 questions were rewritten by hand without looking at the documents
+([eval/rag_qa_rephrased.csv](../eval/rag_qa_rephrased.csv)), e.g. "What are the likely causes
+of scratches on hot strip?" became "what usually leaves drag lines on hot coil". Each keeps
+the reference answer and gold pages of its original. Results in [rag/v2](rag/v2/).
+
+### Retrieval, same 30 questions in both wordings (600 tokens)
+
+| Mode | Documents' wording (run 1) hit@5 / MRR@10 | Own wording hit@5 / MRR@10 |
+|---|---|---|
+| BM25 | 0.933 / 0.800 | **0.400** / 0.372 |
+| Dense (bge-m3) | 0.967 / 0.806 | 0.767 / 0.519 |
+| Hybrid (Qdrant RRF) | 1.000 / 0.864 | 0.767 / 0.498 |
+| Hybrid + reranker | 1.000 / 0.883 | **0.867** / 0.594 |
+
+Keyword search collapses when the question does not share the documents' words. Dense
+retrieval keeps most of it and the reranker recovers more, so the run 1 scores were inflated
+mainly for BM25. Hybrid here is no better than dense alone: the BM25 half adds noise.
+
+### Generation
+
+| | Run 1 | Run 2, original 101 | Run 2, rephrased 30 |
+|---|---|---|---|
+| Correct (LLM judge) | 81.3% | 79.1% | 33.3% |
+| Answerable questions refused | 3.3% | 8.8% | **43.3%** |
+| Unanswerable questions refused | 100% | 100% | - |
+| Answers that cite a gold passage | 73.9% | 75.9% | 76.5% |
+| Answers citing a passage that was not retrieved | 6.9% | **3.0%** | 0% |
+| Reports with every item cited | 1 / 3 | 2 / 3 | |
+
+- **Citations.** No invented chunk ids any more. The three invalid citations left are
+  passage numbers above 5 (q024, q028, q061) and are reported as invalid.
+- **Reports.** The rolled-in scale and crazing reports cite every item. The scratches report
+  had 11 uncited items after the retry and was rejected with that reason instead of shown.
+- **Refusals.** The stricter wording made the model refuse more. On the original set it now
+  refuses 8 answerable questions, 4 of which it answered correctly in run 1 (q006, q014, q029,
+  q034).
+- **Rephrased questions.** 13 of 30 were refused, 9 of them with the gold passage in the top 5
+  and 3 with it ranked first (e.g. q007r "drag lines on hot coil", q011r "tiny non-metallic specks"). The model
+  does not link informal words to the documents' terms and decides the passage does not
+  cover the question. By my reading 12 of 30 answers are correct (40%); the judge missed
+  q017r and q023r.
+
+Next: rewrite the question into the documents' terms before retrieval, and loosen the refusal
+instruction so the model answers when a passage covers the question in other words.
+
+Run 2 took 45 min on two T4s: 8 min for the four retrieval modes on the rephrased set,
+36 min for 131 answers, 121 judge calls and 3 reports.
+
 ## Speed
 
-Wall time on two T4s, from the notebook's execution log (69 min in total):
+Run 1 wall time on two T4s, from the notebook's execution log (69 min in total):
 
 | Step | Time |
 |---|---|

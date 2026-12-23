@@ -1,0 +1,185 @@
+[
+ {
+  "defect": "scratches",
+  "probable_causes": [
+   "Speed mismatch between the strip and table rolls, pinch rolls or the coiler, so the strip slides on a roll surface.",
+   "Seized or slow-turning run-out table rolls.",
+   "Worn or damaged side guides and entry guides, or scale and debris built up on them.",
+   "Pinch roll pressure too high, or a damaged pinch roll surface.",
+   "Coil handling damage: contact with transfer cars, saddles or crane tongs."
+  ],
+  "maintenance_steps": [
+   "Check all run-out table rolls in the affected zone for free rotation, and replace seized rolls or bearings.",
+   "Inspect guides for wear grooves and build-up, then clean or replace the liners.",
+   "Verify the pinch roll gap, pressure and speed lead settings against the standard.",
+   "Check coil handling equipment for sharp edges."
+  ],
+  "safety_notes": [
+   "Do not enter the run-out table or coiler area while the line is running.",
+   "Apply lockout/tagout before inspecting rolls or guides."
+  ],
+  "citations": [],
+  "invalid_citations": [],
+  "uncited_items": 11,
+  "parsed": true,
+  "retried": true,
+  "accepted": false,
+  "rejected_reason": "11 list items without a citation",
+  "query": "scratches defect on steel surface, middle-right, covering about 13% of the inspected area. Probable causes of scratches and recommended maintenance and corrective actions.",
+  "confidence": 0.81,
+  "sources": [
+   {
+    "chunk_id": "sop_scratches#0000",
+    "doc_id": "sop_scratches",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "faa_ac43_13_1b#0333",
+    "doc_id": "faa_ac43_13_1b",
+    "page_start": 416,
+    "page_end": 417
+   },
+   {
+    "chunk_id": "sop_crazing#0000",
+    "doc_id": "sop_crazing",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "faa_ac43_13_1b#0245",
+    "doc_id": "faa_ac43_13_1b",
+    "page_start": 304,
+    "page_end": 305
+   },
+   {
+    "chunk_id": "faa_ac43_4b#0023",
+    "doc_id": "faa_ac43_4b",
+    "page_start": 38,
+    "page_end": 40
+   }
+  ]
+ },
+ {
+  "defect": "Rolled-in scale defect on steel surface, lower-left, covering about 16% of the inspected area.",
+  "probable_causes": [
+   "Descaling water pressure below specification (worn pump, leaking header, blocked filter). [sop_rolled_in_scale#0000]",
+   "Clogged, worn or misaligned descaling nozzles, leaving untreated stripes. [sop_rolled_in_scale#0000]",
+   "Excessive time or temperature between descaling and the first finishing stand, so secondary scale grows thick. [sop_rolled_in_scale#0000]",
+   "Furnace residence time too long or excess oxygen in the furnace atmosphere. [sop_rolled_in_scale#0000]",
+   "Work roll oxide film breaking off (roll surface deterioration, banding). [sop_rolled_in_scale#0000]"
+  ],
+  "maintenance_steps": [
+   "Check the descaler pressure trend for the affected coil. Example limit: header pressure below 180 bar is out of specification. [sop_rolled_in_scale#0000]",
+   "If the defect is periodic, measure the pitch and compare it with the circumference of the finishing work rolls to identify the stand. [sop_rolled_in_scale#0000]",
+   "Hold the affected coils and mark them for inspection after pickling. [sop_rolled_in_scale#0000]"
+  ],
+  "safety_notes": [
+   "Descaling headers operate at very high pressure. Isolate and depressurise the system and apply lockout/tagout before any work on nozzles or headers. [sop_rolled_in_scale#0000]"
+  ],
+  "citations": [
+   "sop_rolled_in_scale#0000"
+  ],
+  "invalid_citations": [],
+  "uncited_items": 0,
+  "parsed": true,
+  "retried": true,
+  "accepted": true,
+  "query": "rolled in scale defect on steel surface, lower-left, covering about 16% of the inspected area. Probable causes of rolled in scale and recommended maintenance and corrective actions.",
+  "confidence": 0.76,
+  "sources": [
+   {
+    "chunk_id": "sop_rolled_in_scale#0000",
+    "doc_id": "sop_rolled_in_scale",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "sop_inclusions#0000",
+    "doc_id": "sop_inclusions",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "us6625515#0000",
+    "doc_id": "us6625515",
+    "page_start": 1,
+    "page_end": 2
+   },
+   {
+    "chunk_id": "us5235840#0004",
+    "doc_id": "us5235840",
+    "page_start": 5,
+    "page_end": 6
+   },
+   {
+    "chunk_id": "nioi2017#0001",
+    "doc_id": "nioi2017",
+    "page_start": 3,
+    "page_end": 4
+   }
+  ]
+ },
+ {
+  "defect": "crazing defect on steel surface",
+  "probable_causes": [
+   "Thermal fatigue (fire cracks) on the work roll surface, imprinted on the strip [sop_rolled_in_scale#0000]",
+   "Surface hot shortness: residual copper or tin concentrating at the surface during reheating, causing cracking during rolling [sop_rolled_in_scale#0000]",
+   "Excessive reheating temperature or time [sop_rolled_in_scale#0000]"
+  ],
+  "maintenance_steps": [
+   "Change the work roll and have it inspected for fire cracks [faa_ac43_4b#0023]",
+   "Grind the work roll until the crack network is removed [faa_ac43_4b#0023]",
+   "Review roll cooling: check for blocked or misaligned roll cooling nozzles [faa_ac43_4b#0023]",
+   "For residual elements, inform steelmaking and adjust the scrap mix and reheating practice [faa_ac43_4b#0023]"
+  ],
+  "safety_notes": [
+   "Because crazing is low in contrast, a low-confidence detection should always be checked by an inspector under raking light before a coil is downgraded [sop_crazing#0000]"
+  ],
+  "citations": [
+   "sop_rolled_in_scale#0000",
+   "faa_ac43_4b#0023",
+   "sop_crazing#0000"
+  ],
+  "invalid_citations": [],
+  "uncited_items": 0,
+  "parsed": true,
+  "retried": true,
+  "accepted": true,
+  "query": "crazing defect on steel surface, center, covering about 45% of the inspected area. Probable causes of crazing and recommended maintenance and corrective actions.",
+  "confidence": 0.35,
+  "warning": "Low-confidence detection, manual verification advised.",
+  "sources": [
+   {
+    "chunk_id": "sop_crazing#0000",
+    "doc_id": "sop_crazing",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "sop_scratches#0000",
+    "doc_id": "sop_scratches",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "sop_rolled_in_scale#0000",
+    "doc_id": "sop_rolled_in_scale",
+    "page_start": 1,
+    "page_end": 7
+   },
+   {
+    "chunk_id": "faa_ac43_13_1b#0176",
+    "doc_id": "faa_ac43_13_1b",
+    "page_start": 224,
+    "page_end": 224
+   },
+   {
+    "chunk_id": "faa_ac43_4b#0023",
+    "doc_id": "faa_ac43_4b",
+    "page_start": 38,
+    "page_end": 40
+   }
+  ]
+ }
+]

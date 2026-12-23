@@ -1,0 +1,28 @@
+{
+ "generator": "Qwen/Qwen2.5-7B-Instruct",
+ "judge": "Qwen/Qwen2.5-7B-Instruct",
+ "sets": {
+  "original": {
+   "answerable": 91,
+   "unanswerable": 10,
+   "correct_rate": 0.7912087912087912,
+   "false_refusal_rate": 0.08791208791208792,
+   "refusal_rate_unanswerable": 1.0,
+   "cites_gold_rate": 0.7590361445783133,
+   "uncited_answer_rate": 0.012048192771084338,
+   "invalid_citation_rate": 0.0297029702970297
+  },
+  "rephrased": {
+   "answerable": 30,
+   "unanswerable": 0,
+   "correct_rate": 0.3333333333333333,
+   "false_refusal_rate": 0.43333333333333335,
+   "refusal_rate_unanswerable": null,
+   "cites_gold_rate": 0.7647058823529411,
+   "uncited_answer_rate": 0.058823529411764705,
+   "invalid_citation_rate": 0.0
+  }
+ },
+ "reports_accepted": 2,
+ "reports": 3
+}
