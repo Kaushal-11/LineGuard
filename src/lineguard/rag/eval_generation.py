@@ -45,6 +45,7 @@ def summarize(rows: list[dict]) -> dict:
         "correct_rate": rate(r["correct"] for r in ans),
         "false_refusal_rate": rate(r["refused"] for r in ans),
         "refusal_rate_unanswerable": rate(r["refused"] for r in una),
+        "retrieval_hit@5": rate(r["gold_in_top5"] for r in ans if "gold_in_top5" in r),
         "cites_gold_rate": rate(r["cites_gold"] for r in answered),
         "uncited_answer_rate": rate(not r["citations"] for r in answered),
         "invalid_citation_rate": rate(bool(r["invalid_citations"]) for r in rows),
@@ -61,7 +62,7 @@ def main() -> None:
 
     import numpy as np
 
-    from lineguard.rag.generate import Generator
+    from lineguard.rag.generate import Generator, search_query
     from lineguard.rag.ingest import chunks_path, embeddings_path, load_chunks
     from lineguard.rag.report import Detection, generate_report
     from lineguard.rag.retriever import HybridRetriever
@@ -79,6 +80,7 @@ def main() -> None:
     )
     gen = Generator(cfg["generation"]["model"], cfg["generation"]["max_new_tokens"])
     k = cfg["retrieval"]["top_k"]
+    rewrite = cfg["generation"].get("rewrite_query", False)
 
     out_dir = results_dir() / "rag"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -102,13 +104,17 @@ def main() -> None:
         if q["id"] in done:
             rows.append(done[q["id"]])
             continue
-        chunks = retriever.search(q["question"], k=k)
-        res = gen.answer(q["question"], chunks)
+        rewritten = gen.rewrite(q["question"]) if rewrite else None
+        chunks = retriever.search(search_query(q["question"], rewritten), k=k)
+        res = gen.answer(q["question"], chunks, rewritten)
         row = {"id": q["id"], "set": q["set"], "type": q["type"], "question": q["question"], **res}
+        if rewritten:
+            row["rewritten"] = rewritten
         if "source_id" in q:
             row["source_id"] = q["source_id"]
         row["retrieved"] = [c.chunk_id for c in chunks]
         if q["type"] != "unanswerable":
+            row["gold_in_top5"] = any(overlaps(vars(c), g) for c in chunks for g in q["gold"])
             cited = [c for c in chunks if c.chunk_id in res["citations"]]
             row["cites_gold"] = any(overlaps(vars(c), g) for c in cited for g in q["gold"])
             verdict = gen.chat(
@@ -127,6 +133,7 @@ def main() -> None:
     summary = {
         "generator": cfg["generation"]["model"],
         "judge": cfg["generation"]["model"],
+        "rewrite_query": rewrite,
         "sets": {name: summarize([r for r in rows if r["set"] == name]) for name in
                  dict.fromkeys(r["set"] for r in rows)},
     }
